@@ -184,4 +184,24 @@
     <string name="lights_need_key">Add a Yandex key first</string>
     <string name="light_offline">offline</string>
     <string name="light_unused">Not used</string>
+    <!-- Matter -->
+    <string name="matter">Matter</string>
+    <string name="matter_help">Colors go straight to the light over your network, faster than the cloud. Scenes still go through Yandex.</string>
+    <string name="matter_none">Choose lights on the Lights screen first.</string>
+    <string name="matter_cloud">Through the cloud</string>
+    <string name="matter_linked">Over Matter</string>
+    <string name="matter_pair_help">In an app that already has this light over Matter, open a pairing window for it (Multi-admin in CHIPTool, Share in Google Home or Apple Home) and type its 11-digit code here. Yandex can\'t open such windows.</string>
+    <string name="matter_linked_help">Colors go to this light over Matter. If it can\'t be reached, they go through the cloud for a while.</string>
+    <string name="matter_connect">Connect</string>
+    <string name="matter_connecting">Connecting… up to two minutes</string>
+    <string name="matter_connected">Connected: colors now go over Matter</string>
+    <string name="matter_failed">Couldn\'t do it: %s</string>
+    <string name="matter_unsupported">Matter needs a TV with an ARM processor</string>
+    <string name="matter_share">Code for another app</string>
+    <string name="matter_share_hint">Opens a pairing window for 3 minutes, to add the light to Yandex or another app over Matter.</string>
+    <string name="matter_share_code">Pairing code, for 3 minutes:</string>
+    <string name="matter_opening">Opening a pairing window…</string>
+    <string name="matter_unlink">Disconnect</string>
+    <string name="matter_disconnecting">Disconnecting…</string>
+    <string name="matter_disconnected">Disconnected: colors go through the cloud</string>
 </resources>

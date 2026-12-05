@@ -179,4 +179,24 @@
     <string name="lights_need_key">Сначала добавьте ключ Яндекса</string>
     <string name="light_offline">не в сети</string>
     <string name="light_unused">Не используется</string>
+    <!-- Matter -->
+    <string name="matter">Matter</string>
+    <string name="matter_help">Цвета идут на светильник напрямую по домашней сети, быстрее облака. Сцены — по-прежнему через Яндекс.</string>
+    <string name="matter_none">Сначала выберите светильники на экране «Светильники».</string>
+    <string name="matter_cloud">Через облако</string>
+    <string name="matter_linked">По Matter</string>
+    <string name="matter_pair_help">В приложении, где этот светильник уже подключён по Matter, откройте для него окно подключения (Multi-admin в CHIPTool, «Поделиться» в Google Home или Apple Home) и введите здесь его код из 11 цифр. Яндекс такие окна открывать не умеет.</string>
+    <string name="matter_linked_help">Цвета идут на этот светильник по Matter. Если он не отвечает, на время — через облако.</string>
+    <string name="matter_connect">Подключить</string>
+    <string name="matter_connecting">Подключаю… до двух минут</string>
+    <string name="matter_connected">Подключено: цвета теперь идут по Matter</string>
+    <string name="matter_failed">Не получилось: %s</string>
+    <string name="matter_unsupported">Для Matter нужен ТВ с процессором ARM</string>
+    <string name="matter_share">Код для другого приложения</string>
+    <string name="matter_share_hint">Открывает окно подключения на 3 минуты, чтобы добавить светильник в Яндекс или другое приложение по Matter.</string>
+    <string name="matter_share_code">Код подключения, на 3 минуты:</string>
+    <string name="matter_opening">Открываю окно подключения…</string>
+    <string name="matter_unlink">Отключить</string>
+    <string name="matter_disconnecting">Отключаю…</string>
+    <string name="matter_disconnected">Отключено: цвета идут через облако</string>
 </resources>

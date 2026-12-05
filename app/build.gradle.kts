@@ -1,4 +1,7 @@
+import java.net.URI
+import java.security.MessageDigest
 import java.util.Properties
+import java.util.zip.ZipInputStream
 
 plugins {
     id("com.android.application")
@@ -56,8 +59,54 @@ android {
     }
     packaging {
         resources.excludes += setOf("META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/AL2.0", "META-INF/LGPL2.1")
+        // The Matter SDK's library is big: compressed in the APK, unpacked on install.
+        jniLibs.useLegacyPackaging = true
+    }
+    // The Matter SDK (see fetchMatter below): its jars and its native library for 32-bit ARM.
+    sourceSets["main"].jniLibs.directories += "matter/jni"
+}
+
+/**
+ * Downloads the Matter SDK's prebuilt Android controller (made by tools/build_matter.sh and attached to the
+ * GitHub release matterTag) into app/matter, once, and checks its SHA-256. With -PmatterLocal the build takes
+ * whatever tools/build_matter.sh put in app/matter instead.
+ */
+abstract class FetchMatter : DefaultTask() {
+    @get:Input abstract val url: Property<String>
+    @get:Input abstract val sha256: Property<String>
+    @get:OutputDirectory abstract val dir: DirectoryProperty
+
+    @TaskAction
+    fun fetch() {
+        val out = dir.get().asFile
+        val stamp = out.resolve(".sha256")
+        if (stamp.isFile && stamp.readText().trim() == sha256.get()) return
+        logger.lifecycle("Matter SDK: downloading ${url.get()}")
+        val bytes = URI(url.get()).toURL().openStream().use { it.readBytes() }
+        val got = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+        check(got == sha256.get()) { "Matter SDK: SHA-256 is $got, expected ${sha256.get()}" }
+        out.deleteRecursively()
+        out.mkdirs()
+        ZipInputStream(bytes.inputStream()).use { zip ->
+            generateSequence { zip.nextEntry }.forEach { e ->
+                val f = out.resolve(e.name).canonicalFile
+                check(f.path.startsWith(out.canonicalPath)) { "Matter SDK: bad path ${e.name}" }
+                if (e.isDirectory) f.mkdirs() else { f.parentFile.mkdirs(); f.writeBytes(zip.readBytes()) }
+            }
+        }
+        stamp.writeText(sha256.get())
     }
 }
+
+val matterTag = "matter-1.6.1.0"
+val fetchMatter = tasks.register<FetchMatter>("fetchMatter") {
+    url = "https://github.com/adolfaka/tv-led/releases/download/$matterTag/tvled-matter-1.6.1.0.zip"
+    sha256 = "60638e4016d987d4e8eac8d79034400a634c42d9bf7b87de77c6932274a40003"
+    dir = layout.projectDirectory.dir("matter")
+    val local = providers.gradleProperty("matterLocal").isPresent
+    onlyIf { !local }
+}
+tasks.named("preBuild") { dependsOn(fetchMatter) }
 
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.10.01")
@@ -77,6 +126,7 @@ dependencies {
         exclude(group = "org.junit.platform")
         exclude(group = "org.junit.jupiter")
     }
+    implementation(fileTree("matter") { include("*.jar") })
     testImplementation("junit:junit:4.13.2")
     // Android's org.json is a stub in unit tests: the real one, to test the JSON of Yandex and GitHub.
     testImplementation("org.json:json:20240303")

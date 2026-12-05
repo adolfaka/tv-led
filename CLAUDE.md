@@ -65,6 +65,12 @@ with a version above it, or `adb install` refuses the downgrade.
   GitHub, a newer version, `RELEASE_CERT`). `UpdateJob` checks weekly; *Updates* on the home screen checks or
   installs through `PackageInstaller` (Android asks first); `UpdateReceiver` takes the installer's answer and
   `MY_PACKAGE_REPLACED`. The log tag is `Updates`.
+- `matter/MatterLink` + `service/LightSender`: Matter. TV LED joins a light as one more admin (an 11-digit code from
+  another admin's pairing window), then colors and "off" go to it over the LAN (Level Control + Color Control with a
+  transition); scenes and whites stay with Yandex, a light that fails goes through Yandex for 30 s. The SDK
+  (v1.6.1.0, armeabi-v7a only) is downloaded by the `fetchMatter` Gradle task from the release `matter-1.6.1.0`
+  into `app/matter` (ignored by git); `tools/build_matter.sh` builds it, `-PmatterLocal` uses a local build. A new
+  SDK build: a new archive, a new release tag, a new URL and SHA-256 in `app/build.gradle.kts`.
 - `ui/`: Compose for TV. The home screen with a live preview, the key screen, the lights screen.
 
 ## Not obvious (checked on a Yandex TV YNDX-00092, Android 11)
@@ -82,6 +88,14 @@ with a version above it, or `adb install` refuses the downgrade.
 - Yandex reports a scene as an object `{"id":"gaming"}` and accepts it as a string `"gaming"`.
 - Android's regex engine (ICU) is stricter than the JVM's: escape a lone `}`, or tests pass on a Mac and fail on
   the TV.
+- Matter on Android 11: NsdManager can't browse a DNS-SD subtype (that needs Android 14), so the SDK's own discovery
+  of a pairing window never finds it. `Commissionable.kt` browses all of `_matterc._udp`, matches the TXT `D`
+  (discriminator) and pairs by address. Attestation always fails (the SDK's test trust store has no vendors' PAAs):
+  the delegate gets a null `AttestationInfo` and goes on, from the main thread, not from the callback.
+- Yandex can't open a Matter pairing window for another app: a Yandex light must first be added over Matter by
+  another admin (CHIPTool on the TV can, over Bluetooth), which then opens windows for Yandex and TV LED.
+- On this TV only system processes reach the log (`persist.logd.filter`): TV LED's own lines don't show in
+  `adb logcat`. Don't change that setting; read the screen instead (`adb shell uiautomator dump`).
 - The TV's input can't be switched from `adb shell` (it needs `yandex.tv.permission.ACCESS_TV_SOURCE`).
 
 ## Checking on a device

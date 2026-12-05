@@ -16,6 +16,8 @@ import io.tvled.data.step
 import io.tvled.data.stepOrOff
 import io.tvled.data.withLights
 import io.tvled.keypage.KeyPage
+import io.tvled.matter.MatterException
+import io.tvled.matter.MatterLink
 import io.tvled.service.AmbientRuntime
 import io.tvled.service.AmbientService
 import io.tvled.service.ConsentActivity
@@ -46,6 +48,14 @@ data class KeyUi(
     val error: Boolean = false,
 )
 
+/** The Matter screen: which light is busy, and the last result (a message, or a code for another app). */
+data class MatterUi(
+    val busy: String? = null,
+    val message: String? = null,
+    val error: Boolean = false,
+    val code: String? = null,
+)
+
 sealed interface LampsUi {
     data object Loading : LampsUi
     data class Loaded(val lights: List<Light>) : LampsUi
@@ -65,6 +75,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _lamps = MutableStateFlow<LampsUi>(LampsUi.Loading)
     val lamps: StateFlow<LampsUi> = _lamps.asStateFlow()
+
+    private val _matter = MutableStateFlow(MatterUi())
+    val matter: StateFlow<MatterUi> = _matter.asStateFlow()
 
     private fun str(@StringRes id: Int, vararg args: Any): String = getApplication<Application>().getString(id, *args)
 
@@ -232,6 +245,45 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 LampsUi.Failed(if (e.unauthorized) str(R.string.msg_key_rejected) else str(R.string.key_yandex_error, e.message.orEmpty()))
             } catch (e: IOException) {
                 LampsUi.Failed(str(R.string.msg_no_connection))
+            }
+        }
+    }
+
+    // ---- Matter ----
+
+    /** Joins the light [lampId] to TV LED's Matter fabric with the code of a window another admin opened. */
+    fun linkMatter(lampId: String, code: String) = matterJob(lampId, R.string.matter_connecting) { link ->
+        val light = link.commission(code.filter { it.isDigit() }.ifEmpty { code.trim() })
+        store.update { s -> s.copy(lamps = s.lamps.map { if (it.id == lampId) it.copy(matter = light) else it }) }
+        MatterUi(message = str(R.string.matter_connected))
+    }
+
+    /** Opens a window on the light for another app and shows its code. */
+    fun shareMatter(lampId: String) = matterJob(lampId, R.string.matter_opening) { link ->
+        val light = settings.value.lamps.firstOrNull { it.id == lampId }?.matter ?: return@matterJob MatterUi()
+        MatterUi(code = link.share(light))
+    }
+
+    /** Colors for [lampId] go through Yandex again; TV LED leaves the light's admins if it can reach it. */
+    fun unlinkMatter(lampId: String) = matterJob(lampId, R.string.matter_disconnecting) { link ->
+        val light = settings.value.lamps.firstOrNull { it.id == lampId }?.matter
+        store.update { s -> s.copy(lamps = s.lamps.map { if (it.id == lampId) it.copy(matter = null) else it }) }
+        if (light != null) link.forget(light)
+        MatterUi(message = str(R.string.matter_disconnected))
+    }
+
+    fun clearMatterMessage() = _matter.update { if (it.busy == null) MatterUi() else it }
+
+    private fun matterJob(lampId: String, @StringRes progress: Int, work: suspend (MatterLink) -> MatterUi) {
+        if (_matter.value.busy != null) return
+        _matter.value = MatterUi(busy = lampId, message = str(progress))
+        viewModelScope.launch {
+            _matter.value = try {
+                val link = withContext(Dispatchers.IO) { MatterLink.get(getApplication()) }
+                    ?: throw MatterException(str(R.string.matter_unsupported))
+                work(link)
+            } catch (e: MatterException) {
+                MatterUi(message = str(R.string.matter_failed, e.message.orEmpty()), error = true)
             }
         }
     }

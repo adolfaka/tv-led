@@ -17,7 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 
-enum class Screen { HOME, KEY, LAMPS, APPS }
+enum class Screen { HOME, KEY, LAMPS, APPS, MATTER }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -31,14 +31,15 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun AppRoot(vm: AppViewModel = viewModel()) {
     var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
-    BackHandler(enabled = screen != Screen.HOME) { screen = Screen.HOME }
+    BackHandler(enabled = screen != Screen.HOME) { screen = if (screen == Screen.MATTER) Screen.LAMPS else Screen.HOME }
     Box(Modifier.fillMaxSize().background(Bg)) {
         Crossfade(targetState = screen, animationSpec = tween(220), label = "screen") { s ->
             when (s) {
                 Screen.HOME -> HomeScreen(vm) { screen = it }
                 Screen.KEY -> KeyScreen(vm, openLamps = { screen = Screen.LAMPS })
-                Screen.LAMPS -> LampsScreen(vm)
+                Screen.LAMPS -> LampsScreen(vm, openMatter = { screen = Screen.MATTER })
                 Screen.APPS -> AppsScreen(vm)
+                Screen.MATTER -> MatterScreen(vm)
             }
         }
     }

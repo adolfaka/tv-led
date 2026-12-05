@@ -37,10 +37,11 @@ import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Text
 import io.tvled.R
 import io.tvled.engine.LightValue
+import io.tvled.matter.MatterLink
 import io.tvled.yandex.Light
 
 @Composable
-fun LampsScreen(vm: AppViewModel) {
+fun LampsScreen(vm: AppViewModel, openMatter: () -> Unit) {
     LaunchedEffect(Unit) { vm.loadLamps() }
     val ui by vm.lamps.collectAsStateWithLifecycle()
     val s by vm.settings.collectAsStateWithLifecycle()
@@ -57,6 +58,10 @@ fun LampsScreen(vm: AppViewModel) {
                     stringResource(R.string.lights_help),
                     color = Muted, style = MaterialTheme.typography.bodyLarge,
                 )
+            }
+            if (MatterLink.supported && s.lamps.isNotEmpty()) {
+                OutlinedButton(onClick = openMatter) { Text(stringResource(R.string.matter)) }
+                HGap(12)
             }
             OutlinedButton(onClick = vm::loadLamps, modifier = if (loaded == null) Modifier.focusRequester(first) else Modifier) {
                 Icon(Icons.Default.Refresh, null, Modifier.size(18.dp)); HGap(8); Text(stringResource(R.string.refresh))
@@ -81,6 +86,7 @@ fun LampsScreen(vm: AppViewModel) {
                         val lamp = s.lamps.firstOrNull { it.id == light.id }
                         LampRow(
                             light = light,
+                            matter = lamp?.matter != null,
                             zone = lamp?.zone?.title?.let { stringResource(it) },
                             modifier = if (i == 0) Modifier.focusRequester(first) else Modifier,
                             onToggle = { vm.toggleLamp(light) },
@@ -94,7 +100,7 @@ fun LampsScreen(vm: AppViewModel) {
 }
 
 @Composable
-private fun LampRow(light: Light, zone: String?, modifier: Modifier, onToggle: () -> Unit, onStep: (Int) -> Unit) {
+private fun LampRow(light: Light, matter: Boolean, zone: String?, modifier: Modifier, onToggle: () -> Unit, onStep: (Int) -> Unit) {
     val selected = zone != null
     ListItem(
         selected = selected,
@@ -103,7 +109,11 @@ private fun LampRow(light: Light, zone: String?, modifier: Modifier, onToggle: (
         modifier = modifier.stepKeys(onStep),
         headlineContent = { Text(light.name) },
         supportingContent = {
-            val parts = listOfNotNull(light.room, if (light.online) null else stringResource(R.string.light_offline))
+            val parts = listOfNotNull(
+                light.room,
+                if (light.online) null else stringResource(R.string.light_offline),
+                if (matter) stringResource(R.string.matter) else null,
+            )
             if (parts.isNotEmpty()) Text(parts.joinToString(" · "), color = LocalContentColor.current.copy(alpha = 0.65f))
         },
         leadingContent = { Dot(currentColor(light), 18) },

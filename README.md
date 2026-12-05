@@ -34,6 +34,8 @@ No extra hardware, no root. Open source. Built with Claude Code.
 - **Works where screen capture is locked.** Yandex TVs have no screen capture permission dialog: there TV LED
   captures the screen through the TV's own debugging bridge, like [scrcpy](https://github.com/Genymobile/scrcpy).
   On other Android TVs it uses Android's standard screen capture.
+- **Faster over Matter**, if your light speaks it. Colors go straight to the light over your home network instead
+  of through Yandex's cloud: [Matter](#matter-faster-colors) below.
 - **Starts with the TV**, if you like, and shows a live preview of the colors it sends.
 - **Updates itself.** Once a week the APK from the releases looks for a newer release and downloads it; the home
   screen then says so once, and *Updates* (the last row) installs it through Android's installer, which asks first.
@@ -106,6 +108,11 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 Release builds are signed with the debug key unless you add your own: copy
 [`keystore.example.properties`](keystore.example.properties) to `keystore.properties` and fill it in.
 
+The first build downloads the [Matter SDK](https://github.com/project-chip/connectedhomeip), prebuilt for 32-bit ARM
+(15 MB, from this repository's release [`matter-1.6.1.0`](https://github.com/adolfaka/tv-led/releases/tag/matter-1.6.1.0)),
+and checks its SHA-256. To build the SDK yourself instead, see [`tools/build_matter.sh`](tools/build_matter.sh), then
+build the app with `-PmatterLocal`.
+
 ## First start
 
 1. **The key.** *Yandex key* → scan the QR code with your phone, paste the token on the page that opens and press
@@ -153,10 +160,31 @@ lists, be newer, and be signed with the project's key. A build you made yourself
 
 Installing an update restarts the app; if the backlight was on, it turns itself back on.
 
+### Matter: faster colors
+
+Yandex lights take commands only through Yandex's cloud, a couple of times a second at best. A light that also
+speaks [Matter](https://csa-iot.org/all-solutions/matter/) over Wi-Fi (the Yandex LED strip does) can take its colors
+from the TV directly, over your home network: they change sooner and more smoothly. Scenes and whites still go
+through Yandex, and if the light doesn't answer over Matter, colors go through the cloud for 30 seconds.
+
+TV LED joins a light that another Matter app already controls, as one more admin of it; the light stays in Yandex
+with its scenes. Yandex can't open a pairing window for another app, so the light must first be added over Matter
+to an app that can: Google Home, Apple Home, Home Assistant, or Google's CHIPTool (the Matter SDK's test app, which
+runs on the TV itself and adds the light over Bluetooth). Then:
+
+1. In that app, open a pairing window for the light (*Share* / *Multi-admin*): it gives an 11-digit code.
+2. On the TV: *Lights* → *Matter* → the light → type the code → *Connect* (up to two minutes).
+3. *Code for another app* opens a window from TV LED in turn, for 3 minutes: that's how to add the light to Yandex
+   or anywhere else afterwards. *Disconnect* takes TV LED off the light.
+
+TV LED trusts the code you typed and doesn't check the light's maker certificate (it has no list of them). Matter
+needs a TV with an ARM processor (nearly all of them); elsewhere the *Matter* button doesn't show.
+
 ## What it can't do
 
-- **It's as fast as the cloud.** Yandex lights are controlled only through Yandex's servers, so colors change a
-  couple of times a second, not every frame. Great for mood, not for strobe effects.
+- **It's as fast as the cloud**, unless the light is on [Matter](#matter-faster-colors). Yandex lights are controlled
+  through Yandex's servers, so colors change a couple of times a second, not every frame. Great for mood, not for
+  strobe effects.
 - **No colors from HDMI or protected video.** The TV doesn't pass an HDMI picture (a console, a set-top box) or
   DRM-protected video (SmartTube, some films in streaming apps) to screen capture. On HDMI the strip turns to the
   scene you picked; on protected video it does too, after 10 seconds of fully black frames, and the backlight comes
@@ -175,7 +203,9 @@ Installing an update restarts the app; if the backlight was on, it turns itself 
 - **Pauses.** Every 2 seconds the app reads `dumpsys tv_input`: when the main TV input session is on a hardware HDMI
   port, it pauses and sends the HDMI scene. Screen on and off come from Android's broadcasts.
 - **Lights.** Commands go to the [Yandex Smart Home API](https://yandex.ru/dev/dialogs/smart-home/doc/concepts/platform-protocol.html)
-  (`api.iot.yandex.net`).
+  (`api.iot.yandex.net`); colors for a light on Matter go to it directly, through the
+  [Matter SDK](https://github.com/project-chip/connectedhomeip)'s Android controller (Level Control and Color Control
+  commands with a transition, so the light fades between colors itself).
 
 | File | What it is |
 |---|---|
@@ -185,10 +215,13 @@ Installing an update restarts the app; if the backlight was on, it turns itself 
 | [`HdmiDetector.kt`](app/src/main/java/io/tvled/capture/HdmiDetector.kt) | Is an HDMI input on screen |
 | [`ColorEngine.kt`](app/src/main/java/io/tvled/engine/ColorEngine.kt) | Frames to colors |
 | [`YandexIot.kt`](app/src/main/java/io/tvled/yandex/YandexIot.kt) | The Yandex Smart Home API |
+| [`LightSender.kt`](app/src/main/java/io/tvled/service/LightSender.kt) | Which commands go over Matter, which through Yandex |
+| [`MatterLink.kt`](app/src/main/java/io/tvled/matter/MatterLink.kt), [`Commissionable.kt`](app/src/main/java/io/tvled/matter/Commissionable.kt) | Matter: joining a light, its colors, sharing it |
 | [`KeyPage.kt`](app/src/main/java/io/tvled/keypage/KeyPage.kt), [`Html.kt`](app/src/main/java/io/tvled/keypage/Html.kt) | The key from a phone |
 | [`Updates.kt`](app/src/main/java/io/tvled/update/Updates.kt) | Updates from GitHub's releases |
 | [`ui/`](app/src/main/java/io/tvled/ui) | The TV screens |
 | [`tools/make_icons.py`](tools/make_icons.py) | The icon, the banner and the logo |
+| [`tools/build_matter.sh`](tools/build_matter.sh) | Builds the Matter SDK for the app |
 
 ## Troubleshooting
 
@@ -200,7 +233,8 @@ Installing an update restarts the app; if the backlight was on, it turns itself 
 
 ## Privacy
 
-No accounts of ours, no analytics, no tracking. The app talks only to Yandex (`api.iot.yandex.net`) and, once a
+No accounts of ours, no analytics, no tracking. The app talks only to Yandex (`api.iot.yandex.net`), to the lights
+you linked over Matter (on your home network; the keys of TV LED's Matter network stay on the TV) and, once a
 week and when you press *Updates*, to GitHub (`api.github.com`, for this repository's latest release; nothing about
 you is sent). Your token
 stays on the TV, encrypted with an Android Keystore key. The key page works only on your home network, at a random
@@ -213,7 +247,7 @@ resulting colors go to Yandex.
 - Built with [Claude Code](https://claude.com/claude-code).
 - The TV's own ADB through [dadb](https://github.com/mobile-dev-inc/dadb) (Apache 2.0); the mirroring trick from
   [scrcpy](https://github.com/Genymobile/scrcpy) (Apache 2.0). QR codes by [ZXing](https://github.com/zxing/zxing)
-  (Apache 2.0).
+  (Apache 2.0). Matter through the [Matter SDK](https://github.com/project-chip/connectedhomeip) (Apache 2.0).
 - The banners' lettering: [Space Grotesk](https://fonts.google.com/specimen/Space+Grotesk) and, in Russian, [Inter](https://rsms.me/inter/) (both SIL OFL 1.1).
 - Not affiliated with Yandex, Philips or Sony. Yandex, Alice and PlayStation are trademarks of their owners;
   Ambilight is a trademark of Philips.

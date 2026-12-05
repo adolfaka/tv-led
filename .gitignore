@@ -26,3 +26,6 @@ promo/*.png
 *.iml
 .DS_Store
 .vscode/
+
+# The Matter SDK, downloaded by the build (fetchMatter in app/build.gradle.kts)
+app/matter/

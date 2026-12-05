@@ -68,6 +68,9 @@ class SettingsStore(context: Context) {
                         id = l.getString("id"),
                         name = l.optString("name"),
                         zone = enumOr(l.optString("zone"), Zone.ALL),
+                        matter = l.optJSONObject("matter")?.let { m ->
+                            MatterLight(m.getLong("node"), m.getInt("ep"), m.optBoolean("hs", true))
+                        },
                     )
                 },
                 minBrightness = o.optInt("min", 5),
@@ -101,7 +104,9 @@ class SettingsStore(context: Context) {
     private fun save(s: Settings) {
         val o = JSONObject()
             .put("lamps", JSONArray(s.lamps.map {
-                JSONObject().put("id", it.id).put("name", it.name).put("zone", it.zone.name)
+                JSONObject().put("id", it.id).put("name", it.name).put("zone", it.zone.name).apply {
+                    it.matter?.let { m -> put("matter", JSONObject().put("node", m.node).put("ep", m.endpoint).put("hs", m.hs)) }
+                }
             }))
             .put("min", s.minBrightness)
             .put("max", s.maxBrightness)

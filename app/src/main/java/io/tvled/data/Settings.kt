@@ -62,7 +62,11 @@ enum class DarkMode(@StringRes val title: Int, @StringRes val hint: Int, val gam
     OFF(R.string.dark_off, R.string.dark_off_hint, 1f, true),
 }
 
-data class Lamp(val id: String, val name: String, val zone: Zone = Zone.ALL)
+/** A light in TV LED's Matter fabric: its node, the endpoint with color, and whether it takes hue and saturation. */
+data class MatterLight(val node: Long, val endpoint: Int, val hs: Boolean)
+
+/** A chosen light. With [matter], colors go to it over the LAN; scenes and the rest still go through Yandex. */
+data class Lamp(val id: String, val name: String, val zone: Zone = Zone.ALL, val matter: MatterLight? = null)
 
 /**
  * The chosen lights as Yandex has them now ([found]: id → name): current names, and none that were

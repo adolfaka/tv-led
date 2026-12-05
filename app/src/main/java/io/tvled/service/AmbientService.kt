@@ -62,6 +62,7 @@ class AmbientService : Service() {
     private var projection: MediaProjection? = null
     private var capture: java.io.Closeable? = null
     private var api: YandexIot? = null
+    private val sender by lazy { LightSender(this) { store.settings.value.lamps } }
     private var loop: Job? = null
     private var original: List<Light> = emptyList()
     private val sent = HashMap<String, LightValue>()
@@ -248,7 +249,7 @@ class AmbientService : Service() {
             }
             if (commands.isEmpty()) continue
             try {
-                withContext(Dispatchers.IO) { client.send(commands.map { it.second }) }
+                sender.send(client, commands.map { it.second }, settings.speed.intervalMs.toInt())
                 lampsOff = commands.all { !it.second.on }
                 synchronized(sent) { commands.forEach { (value, cmd) -> if (value != null) sent[cmd.id] = value else sent.remove(cmd.id) } }
                 failures = 0
@@ -389,7 +390,7 @@ class AmbientService : Service() {
         }
         if (commands.isEmpty()) return
         withTimeoutOrNull(6_000) {
-            runCatching { withContext(Dispatchers.IO) { client.send(commands) } }
+            runCatching { sender.send(client, commands, 0) }
                 .onFailure { Log.w(TAG, "stop action failed", it) }
         }
         synchronized(sent) { sent.clear() }

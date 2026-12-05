@@ -3,6 +3,24 @@
 Each version's section becomes the notes of its release on GitHub. Write it before you tag the version.
 Раздел каждой версии становится описанием её релиза на GitHub. Пишите его до метки версии.
 
+## 1.0.8
+
+- **Faster colors over Matter.** A light that speaks Matter over Wi-Fi (the Yandex LED strip does) can now take its
+  colors from the TV directly, over your home network, instead of through Yandex's cloud: they change sooner and
+  more smoothly. *Lights* → *Matter* joins a light with the code of a pairing window another Matter app opened, and
+  can share it on. Scenes and whites still go through Yandex, and if the light doesn't answer, colors go through the
+  cloud for a while. How to set it up: *Matter: faster colors* in the README.
+- The APK grew to about 5 MB: it carries the Matter SDK (for TVs with an ARM processor).
+
+---
+
+- **Быстрые цвета по Matter.** Светильник, который понимает Matter по Wi-Fi (лента Яндекса понимает), теперь может
+  получать цвета от телевизора напрямую, по домашней сети, а не через облако Яндекса: они меняются раньше и плавнее.
+  *Светильники* → *Matter* подключает светильник по коду окна подключения, которое открыло другое приложение
+  Matter, и может поделиться им дальше. Сцены и белый свет по-прежнему идут через Яндекс, а если светильник не
+  отвечает, цвета на время идут через облако. Как настроить — в разделе *Matter: быстрые цвета* в README.
+- APK вырос примерно до 5 МБ: в нём Matter SDK (для телевизоров с процессором ARM).
+
 ## 1.0.7
 
 - **A light removed and added again in Yandex works again.** It comes back with a new id, and the old one used to

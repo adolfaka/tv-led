@@ -13,4 +13,10 @@ class LampsTest {
         val s = Settings(lamps = listOf(Lamp("a", "Old name", Zone.TOP)))
         assertEquals(listOf(Lamp("a", "New name", Zone.TOP)), s.withLights(mapOf("a" to "New name")).lamps)
     }
+
+    @Test fun aMatterLinkSurvivesARename() {
+        val m = MatterLight(node = 7, endpoint = 1, hs = true)
+        val s = Settings(lamps = listOf(Lamp("a", "Old", matter = m)))
+        assertEquals(listOf(Lamp("a", "New", matter = m)), s.withLights(mapOf("a" to "New")).lamps)
+    }
 }
