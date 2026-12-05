@@ -1,0 +1,152 @@
+User Ids (Current user: 0):
+  0
+UserState (0):
+  inputMap: inputId -> TvInputState
+    com.droidlogic.tvinput/.services.Hdmi1InputService/HW5: info: TvInputInfo{id=com.droidlogic.tvinput/.services.Hdmi1InputService/HW5, pkg=com.droidlogic.tvinput, service=com.droidlogic.tvinput.services.Hdmi1InputService}; state: 1
+    com.droidlogic.tvinput/.services.Hdmi2InputService/HDMI200004: info: TvInputInfo{id=com.droidlogic.tvinput/.services.Hdmi2InputService/HDMI200004, pkg=com.droidlogic.tvinput, service=com.droidlogic.tvinput.services.Hdmi2InputService}; state: 0
+    com.droidlogic.tvinput/.services.Hdmi2InputService/HW6: info: TvInputInfo{id=com.droidlogic.tvinput/.services.Hdmi2InputService/HW6, pkg=com.droidlogic.tvinput, service=com.droidlogic.tvinput.services.Hdmi2InputService}; state: 0
+    com.droidlogic.tvinput/.services.Hdmi3InputService/HW7: info: TvInputInfo{id=com.droidlogic.tvinput/.services.Hdmi3InputService/HW7, pkg=com.droidlogic.tvinput, service=com.droidlogic.tvinput.services.Hdmi3InputService}; state: 1
+    com.yandex.tv.input.efir/com.yandex.tv.live.efir.rich.RichTvInputService: info: TvInputInfo{id=com.yandex.tv.input.efir/com.yandex.tv.live.efir.rich.RichTvInputService, pkg=com.yandex.tv.input.efir, service=com.yandex.tv.live.efir.rich.RichTvInputService}; state: 0
+  packageSet:
+    com.droidlogic.tvinput
+    com.yandex.tv.input.efir
+  clientStateMap: ITvInputClient -> ClientState
+    android.os.BinderProxy@3fac90c: com.android.server.tv.TvInputManagerService$ClientState@f9f71a
+      sessionTokens:
+        android.os.Binder@86a45e5
+      clientTokens: android.os.BinderProxy@3fac90c
+      userId: 0
+  serviceStateMap: ComponentName -> ServiceState
+    ComponentInfo{com.droidlogic.tvinput/com.droidlogic.tvinput.services.Hdmi4InputService}: com.android.server.tv.TvInputManagerService$ServiceState@bd4524b
+      sessionTokens:
+      service: android.media.tv.ITvInputService$Stub$Proxy@b7c1428
+      callback: com.android.server.tv.TvInputManagerService$ServiceCallback@e8f541
+      bound: true
+      reconnecting: false
+    ComponentInfo{com.droidlogic.tvinput/com.droidlogic.tvinput.services.ArcInputService}: com.android.server.tv.TvInputManagerService$ServiceState@f306ae6
+      sessionTokens:
+      service: android.media.tv.ITvInputService$Stub$Proxy@c13c827
+      callback: com.android.server.tv.TvInputManagerService$ServiceCallback@924ad4
+      bound: true
+      reconnecting: false
+    ComponentInfo{com.droidlogic.tvinput/com.droidlogic.tvinput.services.AV2InputService}: com.android.server.tv.TvInputManagerService$ServiceState@50ea47d
+      sessionTokens:
+      service: android.media.tv.ITvInputService$Stub$Proxy@3084f72
+      callback: com.android.server.tv.TvInputManagerService$ServiceCallback@6eabfc3
+      bound: true
+      reconnecting: false
+    ComponentInfo{com.droidlogic.tvinput/com.droidlogic.tvinput.services.Hdmi3InputService}: com.android.server.tv.TvInputManagerService$ServiceState@c334040
+      sessionTokens:
+      service: android.media.tv.ITvInputService$Stub$Proxy@e60b79
+      callback: com.android.server.tv.TvInputManagerService$ServiceCallback@207f0be
+      bound: true
+      reconnecting: false
+    ComponentInfo{com.droidlogic.tvinput/com.droidlogic.tvinput.services.SPDIFInputService}: com.android.server.tv.TvInputManagerService$ServiceState@9af951f
+      sessionTokens:
+      service: android.media.tv.ITvInputService$Stub$Proxy@42c206c
+      callback: com.android.server.tv.TvInputManagerService$ServiceCallback@832e635
+      bound: true
+      reconnecting: false
+    ComponentInfo{com.droidlogic.tvinput/com.droidlogic.tvinput.services.DTVInputService}: com.android.server.tv.TvInputManagerService$ServiceState@1ce5aca
+      sessionTokens:
+      service: android.media.tv.ITvInputService$Stub$Proxy@6c2643b
+      callback: com.android.server.tv.TvInputManagerService$ServiceCallback@bf0d758
+      bound: true
+      reconnecting: false
+    ComponentInfo{com.droidlogic.tvinput/com.droidlogic.tvinput.services.ADTVInputService}: com.android.server.tv.TvInputManagerService$ServiceState@d38b0b1
+      sessionTokens:
+      service: android.media.tv.ITvInputService$Stub$Proxy@df5996
+      callback: com.android.server.tv.TvInputManagerService$ServiceCallback@c690917
+      bound: true
+      reconnecting: false
+    ComponentInfo{com.droidlogic.tvinput/com.droidlogic.tvinput.services.Hdmi1InputService}: com.android.server.tv.TvInputManagerService$ServiceState@8481104
+      sessionTokens:
+      service: android.media.tv.ITvInputService$Stub$Proxy@8f6a6ed
+      callback: com.android.server.tv.TvInputManagerService$ServiceCallback@2f7922
+      bound: true
+      reconnecting: false
+    ComponentInfo{com.droidlogic.tvinput/com.droidlogic.tvinput.services.AV1InputService}: com.android.server.tv.TvInputManagerService$ServiceState@d6b1fb3
+      sessionTokens:
+      service: android.media.tv.ITvInputService$Stub$Proxy@1b73970
+      callback: com.android.server.tv.TvInputManagerService$ServiceCallback@b23c4e9
+      bound: true
+      reconnecting: false
+    ComponentInfo{com.droidlogic.tvinput/com.droidlogic.tvinput.services.AUXInputService}: com.android.server.tv.TvInputManagerService$ServiceState@970056e
+      sessionTokens:
+      service: android.media.tv.ITvInputService$Stub$Proxy@76e040f
+      callback: com.android.server.tv.TvInputManagerService$ServiceCallback@1ae7c9c
+      bound: true
+      reconnecting: false
+    ComponentInfo{com.droidlogic.tvinput/com.droidlogic.tvinput.services.Hdmi2InputService}: com.android.server.tv.TvInputManagerService$ServiceState@deac6a5
+      sessionTokens:
+        android.os.Binder@86a45e5
+      service: android.media.tv.ITvInputService$Stub$Proxy@e1b0a7a
+      callback: com.android.server.tv.TvInputManagerService$ServiceCallback@310d22b
+      bound: true
+      reconnecting: false
+    ComponentInfo{com.droidlogic.tvinput/com.droidlogic.tvinput.services.ATVInputService}: com.android.server.tv.TvInputManagerService$ServiceState@674c688
+      sessionTokens:
+      service: android.media.tv.ITvInputService$Stub$Proxy@9662821
+      callback: com.android.server.tv.TvInputManagerService$ServiceCallback@b3f5446
+      bound: true
+      reconnecting: false
+  sessionStateMap: ITvInputSession -> SessionState
+    android.os.Binder@86a45e5: com.android.server.tv.TvInputManagerService$SessionState@9c86607
+      inputId: com.droidlogic.tvinput/.services.Hdmi2InputService/HDMI200004
+      sessionId: 1000105170
+      client: android.media.tv.ITvInputClient$Stub$Proxy@9d3c334
+      seq: 1
+      callingUid: 1000
+      callingPid: 10517
+      userId: 0
+      sessionToken: android.os.Binder@86a45e5
+      session: android.media.tv.ITvInputSession$Stub$Proxy@2dc255d
+      logUri: null
+      hardwareSessionToken: null
+  mCallbacks:
+    android.media.tv.ITvInputManagerCallback$Stub$Proxy@e0c6ed2
+    android.media.tv.ITvInputManagerCallback$Stub$Proxy@d7b5ba3
+    android.media.tv.ITvInputManagerCallback$Stub$Proxy@683dea0
+    android.media.tv.ITvInputManagerCallback$Stub$Proxy@3baba59
+    android.media.tv.ITvInputManagerCallback$Stub$Proxy@51ea61e
+    android.media.tv.ITvInputManagerCallback$Stub$Proxy@dde0eff
+    android.media.tv.ITvInputManagerCallback$Stub$Proxy@85844cc
+    android.media.tv.ITvInputManagerCallback$Stub$Proxy@453a315
+    android.media.tv.ITvInputManagerCallback$Stub$Proxy@a8b062a
+    android.media.tv.ITvInputManagerCallback$Stub$Proxy@78e9c1b
+    android.media.tv.ITvInputManagerCallback$Stub$Proxy@32ae1b8
+    android.media.tv.ITvInputManagerCallback$Stub$Proxy@6585b91
+    android.media.tv.ITvInputManagerCallback$Stub$Proxy@2ab5af6
+    android.media.tv.TvInputManager$2@a36eded
+    android.media.tv.ITvInputManagerCallback$Stub$Proxy@8f0def7
+    android.media.tv.ITvInputManagerCallback$Stub$Proxy@c886164
+    android.media.tv.ITvInputManagerCallback$Stub$Proxy@b161fcd
+    android.media.tv.ITvInputManagerCallback$Stub$Proxy@baa3082
+    android.media.tv.ITvInputManagerCallback$Stub$Proxy@8ca7393
+    android.media.tv.ITvInputManagerCallback$Stub$Proxy@41c2fd0
+    android.media.tv.ITvInputManagerCallback$Stub$Proxy@171ebc9
+    android.media.tv.ITvInputManagerCallback$Stub$Proxy@9ced2ce
+    android.media.tv.ITvInputManagerCallback$Stub$Proxy@a9eb5ef
+  mainSessionToken: android.os.Binder@86a45e5
+TvInputHardwareManager Info:
+  mConnections: deviceId -> Connection
+    5: Connection{ mHardwareInfo: TvInputHardwareInfo {id=5, type=9, audio_type=-2147483616, audio_addr=, hdmi_port=1, cable_connection_status=0}, mInfo: TvInputInfo{id=com.droidlogic.tvinput/.services.Hdmi1InputService/HW5, pkg=com.droidlogic.tvinput, service=com.droidlogic.tvinput.services.Hdmi1InputService}, mCallback: android.media.tv.ITvInputHardwareCallback$Stub$Proxy@6dc78fc, mConfigs: [], mCallingUid: 1000, mResolvedUserId: 0, mResourceClientProfile: ResourceClientProfile {tvInputSessionId=null, useCase=400} }
+    6: Connection{ mHardwareInfo: TvInputHardwareInfo {id=6, type=9, audio_type=-2147483616, audio_addr=, hdmi_port=2, cable_connection_status=0}, mInfo: TvInputInfo{id=com.droidlogic.tvinput/.services.Hdmi2InputService/HW6, pkg=com.droidlogic.tvinput, service=com.droidlogic.tvinput.services.Hdmi2InputService}, mCallback: android.media.tv.ITvInputHardwareCallback$Stub$Proxy@7a47b85, mConfigs: [TvStreamConfig {mStreamId=1;mType=1;mGeneration=2}, TvStreamConfig {mStreamId=2;mType=1;mGeneration=2}], mCallingUid: 1000, mResolvedUserId: 0, mResourceClientProfile: ResourceClientProfile {tvInputSessionId=null, useCase=400} }
+    7: Connection{ mHardwareInfo: TvInputHardwareInfo {id=7, type=9, audio_type=-2147483616, audio_addr=, hdmi_port=3, cable_connection_status=0}, mInfo: TvInputInfo{id=com.droidlogic.tvinput/.services.Hdmi3InputService/HW7, pkg=com.droidlogic.tvinput, service=com.droidlogic.tvinput.services.Hdmi3InputService}, mCallback: android.media.tv.ITvInputHardwareCallback$Stub$Proxy@c894dda, mConfigs: [], mCallingUid: 1000, mResolvedUserId: 0, mResourceClientProfile: ResourceClientProfile {tvInputSessionId=null, useCase=400} }
+  mHardwareList:
+    TvInputHardwareInfo {id=5, type=9, audio_type=-2147483616, audio_addr=, hdmi_port=1, cable_connection_status=0}
+    TvInputHardwareInfo {id=6, type=9, audio_type=-2147483616, audio_addr=, hdmi_port=2, cable_connection_status=0}
+    TvInputHardwareInfo {id=7, type=9, audio_type=-2147483616, audio_addr=, hdmi_port=3, cable_connection_status=0}
+  mHdmiDeviceList:
+    CEC: logical_address: 0x04 device_type: 4 vendor_id: 0x080046 display_name: PlayStation 5 power_status: 0 physical_address: 0x2000 port_id: 2
+  mHardwareInputIdMap: deviceId -> inputId
+    5: com.droidlogic.tvinput/.services.Hdmi1InputService/HW5
+    6: com.droidlogic.tvinput/.services.Hdmi2InputService/HW6
+    7: com.droidlogic.tvinput/.services.Hdmi3InputService/HW7
+  mHdmiInputIdMap: id -> inputId
+    4: com.droidlogic.tvinput/.services.Hdmi2InputService/HDMI200004
+  mInputMap: inputId -> inputInfo
+    com.droidlogic.tvinput/.services.Hdmi1InputService/HW5: TvInputInfo{id=com.droidlogic.tvinput/.services.Hdmi1InputService/HW5, pkg=com.droidlogic.tvinput, service=com.droidlogic.tvinput.services.Hdmi1InputService}
+    com.droidlogic.tvinput/.services.Hdmi2InputService/HDMI200004: TvInputInfo{id=com.droidlogic.tvinput/.services.Hdmi2InputService/HDMI200004, pkg=com.droidlogic.tvinput, service=com.droidlogic.tvinput.services.Hdmi2InputService}
+    com.droidlogic.tvinput/.services.Hdmi2InputService/HW6: TvInputInfo{id=com.droidlogic.tvinput/.services.Hdmi2InputService/HW6, pkg=com.droidlogic.tvinput, service=com.droidlogic.tvinput.services.Hdmi2InputService}
+    com.droidlogic.tvinput/.services.Hdmi3InputService/HW7: TvInputInfo{id=com.droidlogic.tvinput/.services.Hdmi3InputService/HW7, pkg=com.droidlogic.tvinput, service=com.droidlogic.tvinput.services.Hdmi3InputService}

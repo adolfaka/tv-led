@@ -1,0 +1,28 @@
+# Your signing key, its passwords and your own notes stay on your machine
+keystore.properties
+*.jks
+*.keystore
+CLAUDE.local.md
+
+# Build output
+.gradle/
+.kotlin/
+build/
+app/build/
+*.apk
+local.properties
+
+# Tools
+tools/.cache/
+.venv/
+__pycache__/
+
+# Screenshots and slides made from them (promo/make_promo.py)
+promo/source/
+promo/*.png
+
+# IDE and macOS
+.idea/
+*.iml
+.DS_Store
+.vscode/

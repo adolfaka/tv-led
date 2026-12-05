@@ -1,0 +1,37 @@
+name: Something doesn't work on my TV
+description: A problem with TV LED on your TV or with your lights.
+body:
+  - type: markdown
+    attributes:
+      value: Write in English or Russian. Можно писать по-русски.
+  - type: input
+    id: model
+    attributes:
+      label: TV brand and model
+      description: The TV's Settings → Device Preferences → About, or `adb shell getprop ro.product.model`.
+      placeholder: Yandex TV YNDX-00092
+    validations:
+      required: true
+  - type: input
+    id: android
+    attributes:
+      label: Android version
+      placeholder: "11"
+  - type: input
+    id: light
+    attributes:
+      label: Your light(s)
+      description: The strip or bulb in Yandex Smart Home.
+      placeholder: Yandex LED strip
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: The log, if you can get it
+      description: "`adb logcat -d | grep -E \"Ambient |AmbientService|ShellCapture\"`. Remove your token if it shows up."
+      render: text

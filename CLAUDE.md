@@ -1,0 +1,83 @@
+# TV LED: notes for AI assistants
+
+An Android TV app that makes Yandex Smart Home lights ("Дом с Алисой", the Yandex IoT API) follow the colors on
+the TV screen. Kotlin, Jetpack Compose for TV, built with Gradle. The UI is in English and Russian
+(`res/values`, `res/values-ru`): add every new string to both.
+
+The person you're helping may not be technical. Keep it short and friendly, say what you're about to do on their
+TV before you do it, and let them do the taps on the TV.
+
+## Always
+
+- Never commit a Yandex token, `keystore.properties`, `*.jks`/`*.keystore` or `CLAUDE.local.md`. The token lives
+  only in the app, encrypted with an Android Keystore key.
+- Never confirm the TV's system dialogs (*Allow USB debugging?* and the like) with `adb shell input`: the person
+  does that on the TV.
+- Don't change the TV's settings (picture, sound, network, language, inputs).
+- Before you push, run `./gradlew testDebugUnitTest assembleRelease` (the same as `.github/workflows/check.yml`).
+
+## Build and install
+
+```bash
+./gradlew testDebugUnitTest assembleRelease        # JDK 17; R8 on
+adb connect <TV IP>:5555
+adb install -r app/build/outputs/apk/release/app-release.apk
+```
+Release builds are signed with the key from `keystore.properties` (see `keystore.example.properties`), or with the
+debug key when that file is missing. Installing kills the app's process: the backlight has to be turned on again.
+Versions: AGP 8.7.3, Gradle 8.9, Kotlin 2.0.21, Compose BOM 2024.10.01, tv-material 1.0.0, minSdk 26.
+Icons and the banner are drawn by `tools/make_icons.py`; slides for presentations by `promo/make_promo.py`.
+
+## Releases
+
+Every release is built on GitHub and lands in Releases as `TV-LED.apk` (`.github/workflows/release.yml`): push a tag
+`vX.Y.Z`, or run the *Release* workflow on GitHub with the version. The version goes into the APK
+(`-PappVersion=X.Y.Z`, versionCode `X*10000+Y*100+Z`), so each release must be higher than the last. The APK is
+signed with the release key from the repository's secrets (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`,
+`KEY_PASSWORD`): never change that key, or installed copies can't update.
+In-app updates (`update/Updates.kt`) download a release only into an APK whose signing certificate is
+`Updates.RELEASE_CERT` (its SHA-256, as `apksigner verify --print-certs TV-LED.apk` prints it). It is the
+release key's: it changes only with the key, which must never change.
+A local build is 1.0.0 (versionCode 10000) unless you pass `-PappVersion`: on a TV that has a newer release, build
+with a version above it, or `adb install` refuses the downgrade.
+
+## Architecture (`app/src/main/java/io/tvled`)
+
+- `service/AmbientService`: the foreground service. Capture → `engine/ColorEngine` → `yandex/YandexIot.send`.
+  Pauses on screen off and on an HDMI input; while paused the lights get the scene from the settings
+  (*On HDMI*: Gaming by default, *When the TV sleeps*: Night) or do what *On stop* says
+  (restore / turn off / keep).
+- `capture/ShellCapture` + `grabber/Grabber`: **the main path on Yandex TVs**. The app connects to the TV's own
+  adbd (127.0.0.1:5555, the dadb library, its key in `filesDir/adb`) and runs `Grabber` through `app_process` with
+  shell rights; it mirrors the screen (hidden `SurfaceControl`, as scrcpy does) at 160×90 and streams RGBA frames.
+- `capture/ScreenCapture`: MediaProjection, for ordinary Android TVs (picked automatically).
+- `capture/HdmiDetector`: parses `dumpsys tv_input`; the main TIF session on a hardware HDMI port → pause.
+- `keypage/KeyPage` + `Html`: the token from a phone. A QR code → a temporary page on the LAN (random path,
+  5 minutes, one accepted key). The page follows the TV's language (English or Russian).
+- `update/`: updates from GitHub's releases (`releases/latest`, asset `TV-LED.apk`, its size and SHA-256 from
+  GitHub, a newer version, `RELEASE_CERT`). `UpdateJob` checks weekly; *Updates* on the home screen checks or
+  installs through `PackageInstaller` (Android asks first); `UpdateReceiver` takes the installer's answer and
+  `MY_PACKAGE_REPLACED`. The log tag is `Updates`.
+- `ui/`: Compose for TV. The home screen with a live preview, the key screen, the lights screen.
+
+## Not obvious (checked on a Yandex TV YNDX-00092, Android 11)
+
+- Yandex's firmware has **no** `MediaProjectionPermissionActivity`, so standard capture is impossible.
+  `Intent.resolveActivity` lies for an explicit component: check with `PackageManager.resolveActivity`.
+- The app's ADB key is confirmed once by the person (*Always allow*); port 5555 survives a restart there.
+- New frames only come when the picture changes: "dark" and "empty" are judged by the content of the last
+  frame, not by the time since the last frame (otherwise a still screen looks dark).
+- An HDMI input and DRM-protected video (and SmartTube's) never reach the capture: the frames are fully black.
+- The Yandex LED strip's scenes: candle, christmas, fairy, gaming, miracle, night, northern, party, reading,
+  romance, snake. It refuses `sunset` (HTTP 400). Each light's list goes to the log at start: `lamp …: scenes=[…]`.
+- Yandex reports a scene as an object `{"id":"gaming"}` and accepts it as a string `"gaming"`.
+- Android's regex engine (ICU) is stricter than the JVM's: escape a lone `}`, or tests pass on a Mac and fail on
+  the TV.
+- The TV's input can't be switched from `adb shell` (it needs `yandex.tv.permission.ACCESS_TV_SOURCE`).
+
+## Checking on a device
+
+- A light's state: `GET https://api.iot.yandex.net/v1.0/devices/<id>` with `Authorization: Bearer <token>`
+  (ask the person for the token; never save it).
+- The log: `adb logcat | grep -E "Ambient |AmbientService|ShellCapture"`: phases, pauses, Yandex errors.
+  Protected video logs `pause: protected video` and `resume after protected video`. A pause logs `pause scene: <id>`, then `pause scene sent`, `pause scene failed` or `pause scene timed out`.

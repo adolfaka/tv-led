@@ -1,0 +1,27 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="320dp" android:height="180dp"
+    android:viewportWidth="320" android:viewportHeight="180">
+    <path android:pathData="M0,0h320v180h-320z" android:fillColor="#FF0B0C10" />
+    <path android:pathData="M0,0h320v180h-320z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="40" android:centerY="90" android:gradientRadius="190"
+                android:startColor="#D97DD3FC" android:endColor="#007DD3FC" />
+        </aapt:attr>
+    </path>
+    <path android:pathData="M0,0h320v180h-320z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="280" android:centerY="90" android:gradientRadius="190"
+                android:startColor="#D98B5CF6" android:endColor="#008B5CF6" />
+        </aapt:attr>
+    </path>
+    <path android:pathData="M0,0h320v180h-320z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="160" android:centerY="190" android:gradientRadius="110"
+                android:startColor="#99C4B5FD" android:endColor="#00C4B5FD" />
+        </aapt:attr>
+    </path>
+    <path android:pathData="M78,40h164a8,8 0,0 1,8 8v84a8,8 0,0 1,-8 8h-164a8,8 0,0 1,-8 -8v-84a8,8 0,0 1,8 -8z"
+        android:fillColor="#FF06070A" android:strokeColor="#4DFFFFFF" android:strokeWidth="2" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M104.68 104.0V80.8H96.52V76.0H118.12V80.8H109.96000000000001V104.0Z M126.92 104.0 119.8 76.0H125.24L131.16 100.6H131.72L137.64 76.0H143.07999999999998L135.96 104.0Z M156.6 104.0V76.0H161.88V99.2H174.68V104.0Z M178.28 104.0V76.0H196.28000000000003V80.8H183.56V87.48H195.16000000000003V92.28H183.56V99.2H196.52V104.0Z M199.64000000000001 104.0V99.36H203.32000000000002V80.64H199.64000000000001V76.0H211.16000000000003Q216.8 76.0 219.74 78.86Q222.68 81.72 222.68 87.36V92.64Q222.68 98.28 219.74 101.14Q216.8 104.0 211.16000000000003 104.0ZM208.60000000000002 99.2H211.24Q214.44 99.2 215.92000000000002 97.52000000000001Q217.4 95.84 217.4 92.8V87.2Q217.4 84.12 215.92000000000002 82.46000000000001Q214.44 80.8 211.24 80.8H208.60000000000002Z" />
+</vector>

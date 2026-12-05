@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TV LED</string>
+
+    <!-- Screen zones -->
+    <string name="zone_all">Whole screen</string>
+    <string name="zone_left">Left edge</string>
+    <string name="zone_right">Right edge</string>
+    <string name="zone_top">Top</string>
+    <string name="zone_bottom">Bottom</string>
+
+    <!-- What to do with the lights on stop -->
+    <string name="stop_restore">Restore</string>
+    <string name="stop_off">Turn off</string>
+    <string name="stop_keep">Keep last color</string>
+    <string name="stop_restore_hint">The lights go back to the color they had before</string>
+    <string name="stop_off_hint">The lights turn off</string>
+    <string name="stop_keep_hint">Leave them as they are</string>
+
+    <!-- Reaction speed -->
+    <string name="speed_fast">Fast</string>
+    <string name="speed_normal">Normal</string>
+    <string name="speed_smooth">Smooth</string>
+    <string name="speed_fast_hint">Colors change almost at once, but may flicker</string>
+    <string name="speed_normal_hint">A balance of speed and smoothness</string>
+    <string name="speed_smooth_hint">Soft transitions, no sudden jumps</string>
+
+    <!-- Dark scenes -->
+    <string name="dark_dim">Dim</string>
+    <string name="dark_soft">Soften</string>
+    <string name="dark_off">Turn off</string>
+    <string name="dark_dim_hint">The light fades to the minimum along with the picture</string>
+    <string name="dark_soft_hint">Dark scenes glow more: less contrast with the screen</string>
+    <string name="dark_off_hint">The lights turn off on a black screen</string>
+
+    <!-- Light scenes used while paused (Yandex scene ids are in PauseScene) -->
+    <string name="scene_as_stop">Same as on stop</string>
+    <string name="scene_gaming">Gaming</string>
+    <string name="scene_night">Night</string>
+    <string name="scene_candle">Candle</string>
+    <string name="scene_romance">Romance</string>
+    <string name="scene_reading">Reading</string>
+    <string name="scene_party">Party</string>
+    <string name="scene_northern">Northern lights</string>
+    <string name="scene_fairy">Fairy tale</string>
+    <string name="scene_miracle">Miracle</string>
+    <string name="scene_christmas">Christmas</string>
+    <string name="scene_snake">Snake</string>
+
+    <!-- Home screen -->
+    <string name="turn_on">Turn on the backlight</string>
+    <string name="turn_off">Turn off the backlight</string>
+    <string name="section_connection">Connection</string>
+    <string name="yandex_key">Yandex key</string>
+    <string name="key_connected">Connected</string>
+    <string name="key_missing">Not set: press to add</string>
+    <string name="lights">Lights</string>
+    <string name="lights_none">None selected</string>
+    <string name="section_color">Color and brightness</string>
+    <string name="min_brightness">Brightness: minimum</string>
+    <string name="min_brightness_hint">Dark scenes never take the light below this</string>
+    <string name="dark_scenes">Dark scenes</string>
+    <string name="max_brightness">Brightness: maximum</string>
+    <string name="max_brightness_hint">The brightest scenes</string>
+    <string name="saturation">Saturation</string>
+    <string name="saturation_hint">Higher: brighter, richer colors</string>
+    <string name="speed">Reaction</string>
+    <string name="section_behavior">Behavior</string>
+    <string name="on_stop">On stop</string>
+    <string name="on_hdmi">On HDMI (PS5)</string>
+    <string name="on_hdmi_when">While an HDMI input is on screen</string>
+    <string name="on_standby">When the TV sleeps</string>
+    <string name="on_standby_when">While the TV is off</string>
+    <string name="on_protected">On protected video</string>
+    <string name="on_protected_when">While the picture can\'t be captured (SmartTube and the like)</string>
+    <string name="protected_off">Like dark scenes</string>
+    <string name="protected_off_hint">No pause: the lights do what Dark scenes says</string>
+    <string name="pause_protected">protected video</string>
+    <string name="scene_hint_as_stop">%1$s: as in “On stop”</string>
+    <string name="scene_hint">%1$s: the light’s “%2$s” scene</string>
+    <string name="autostart">Start with the TV</string>
+    <string name="autostart_hint">Once the TV has fully started</string>
+
+    <string name="section_about">About</string>
+    <string name="updates">Updates</string>
+    <string name="update_line">Version %1$s · %2$s</string>
+    <string name="update_check">press OK to check</string>
+    <string name="update_checking">checking…</string>
+    <string name="update_downloading">downloading…</string>
+    <string name="update_current">up to date</string>
+    <string name="update_build">%1$s is out: build it again</string>
+    <string name="update_install">OK installs %1$s</string>
+    <string name="update_offline">no connection</string>
+    <string name="update_failed">couldn\'t update</string>
+    <string name="update_ready_toast">Version %1$s is ready: Updates, at the bottom of the settings, installs it.</string>
+
+    <string name="status_off">Off</string>
+    <string name="status_starting">Starting…</string>
+    <string name="status_running">Running</string>
+    <string name="status_running_updates">Running · color changes: %1$d</string>
+    <string name="status_paused">Paused: %1$s</string>
+    <string name="status_stopping">Stopping…</string>
+
+    <string name="hint_protected">The picture doesn’t reach the capture: this app protects its video. The backlight comes back as soon as the picture is available again.</string>
+    <string name="hint_add_key">Start with the Yandex key on the right.</string>
+    <string name="hint_pick_lights">Pick your lights on the right.</string>
+    <string name="hint_overlay">To start with the TV, this app needs the “Display over other apps” permission.</string>
+
+    <!-- Pause reasons and messages from the service -->
+    <string name="pause_standby">the TV is in standby</string>
+    <string name="pause_hdmi">%1$s is on screen</string>
+    <string name="msg_hdmi">The TV doesn’t pass the HDMI picture to the capture. The backlight resumes by itself when you’re back in apps.</string>
+    <string name="msg_add_key">Add a Yandex key</string>
+    <string name="msg_pick_lights">Pick your lights</string>
+    <string name="msg_no_consent">Screen capture isn’t allowed</string>
+    <string name="msg_capture_failed">Couldn’t start screen capture</string>
+    <string name="msg_allow_debugging">On the TV screen, allow USB debugging and tick “Always allow”.</string>
+    <string name="msg_no_debugging">No access to the TV’s debugging: %1$s. Trying again…</string>
+    <string name="msg_key_rejected">Yandex rejected the key: add a new one</string>
+    <string name="msg_yandex_error">Yandex: %1$s</string>
+    <string name="msg_no_connection">No connection to Yandex</string>
+    <string name="notification_channel">Backlight</string>
+    <string name="notification_title">Backlight is on</string>
+    <string name="notification_text">The lights follow the screen colors</string>
+
+    <!-- Key screen -->
+    <string name="key_no_network">No network</string>
+    <string name="key_expired">Code expired</string>
+    <string name="key_no_camera">No camera? Open this on a phone in the same network:</string>
+    <string name="key_time_left">The page works for %1$d:%2$02d more</string>
+    <string name="key_have_one">A key is already added. A new one replaces it.</string>
+    <string name="key_intro">The backlight controls your lights through Yandex Smart Home. It needs an OAuth token with smart home access.</string>
+    <string name="key_step1">Scan the QR code with your phone’s camera.</string>
+    <string name="key_step2">Paste the token on the page that opens. No token yet? The page shows how to get one.</string>
+    <string name="key_step3">Press “Send”: the TV checks the key by itself.</string>
+    <string name="key_pick_lights">Pick lights</string>
+    <string name="key_type">Type with the remote</string>
+    <string name="key_new_code">New code</string>
+    <string name="key_remove">Remove key</string>
+    <string name="key_checking">Checking the key with Yandex…</string>
+    <string name="key_expired_long">The code expired. Press “New code”.</string>
+    <string name="key_waiting">Waiting for the phone…</string>
+    <string name="key_check">Check</string>
+    <string name="key_tv_offline">The TV isn’t on a local network</string>
+    <string name="key_removed">Key removed</string>
+    <string name="key_not_token">This doesn’t look like a Yandex OAuth token.</string>
+    <string name="key_accepted">Key accepted, %1$s.</string>
+    <string name="key_found_none">no color lights found</string>
+    <plurals name="key_found">
+        <item quantity="one">%1$d color light</item>
+        <item quantity="other">%1$d color lights</item>
+    </plurals>
+    <string name="key_rejected">Yandex rejected this key.</string>
+    <string name="key_yandex_error">Yandex error: %1$s</string>
+    <string name="key_unreachable">Couldn’t reach Yandex: %1$s</string>
+
+    <!-- Lights screen -->
+    <string name="lights_help">OK adds a light to the backlight. ◀ ▶ picks the part of the screen it takes its color from.</string>
+    <string name="refresh">Refresh</string>
+    <string name="lights_loading">Loading the list from Yandex…</string>
+    <string name="lights_empty">Your smart home has no color lights. Add a strip or a bulb in the Yandex Smart Home app and press “Refresh”.</string>
+    <string name="lights_need_key">Add a Yandex key first</string>
+    <string name="light_offline">offline</string>
+    <string name="light_unused">Not used</string>
+</resources>

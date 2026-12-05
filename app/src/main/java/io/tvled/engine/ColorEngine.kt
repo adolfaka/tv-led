@@ -1,0 +1,210 @@
+package io.tvled.engine
+
+import io.tvled.data.Settings
+import io.tvled.data.Zone
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.roundToInt
+
+/** A downscaled screen frame in RGBA. */
+class Frame(
+    val width: Int,
+    val height: Int,
+    val rowStride: Int,
+    val pixelStride: Int,
+    val data: ByteArray,
+)
+
+/** A zone's color: r, g, b in 0..1 and the overall brightness [level] in 0..1. */
+data class ZoneColor(val r: Float, val g: Float, val b: Float, val level: Float)
+
+/** What goes to a light: hue, saturation (0..100) and brightness (1..100). */
+data class LightValue(val h: Int, val s: Int, val brightness: Int)
+
+data class Box(val x0: Int, val y0: Int, val x1: Int, val y1: Int) {
+    val w get() = x1 - x0
+    val h get() = y1 - y0
+}
+
+object FrameAnalyzer {
+    /** The color for gray scenes with no color to take: warm white. */
+    private val WARM = floatArrayOf(1f, 0.88f, 0.74f)
+    private const val DARK = 22          // a channel below this counts as black
+    private const val MIN_VALUE = 26     // pixels darker than this don't affect the color (noise)
+    private const val MIN_SAT = 0.28f    // nor do paler ones
+
+    /** The frame without black bars at the top, bottom or sides (21:9 films, 4:3). */
+    fun content(f: Frame): Box {
+        fun rowDark(y: Int): Boolean {
+            var lit = 0
+            for (x in 0 until f.width) if (maxChannel(f, x, y) > DARK) lit++
+            return lit * 50 < f.width
+        }
+        fun colDark(x: Int, y0: Int, y1: Int): Boolean {
+            var lit = 0
+            for (y in y0 until y1) if (maxChannel(f, x, y) > DARK) lit++
+            return lit * 50 < (y1 - y0)
+        }
+        val limY = f.height * 3 / 10
+        val limX = f.width * 3 / 10
+        var top = 0
+        while (top < limY && rowDark(top)) top++
+        var bottom = f.height
+        while (f.height - bottom < limY && bottom > top + 1 && rowDark(bottom - 1)) bottom--
+        if (top >= limY && f.height - bottom >= limY) return Box(0, 0, f.width, f.height) // the whole screen is dark
+        var left = 0
+        while (left < limX && colDark(left, top, bottom)) left++
+        var right = f.width
+        while (f.width - right < limX && right > left + 1 && colDark(right - 1, top, bottom)) right--
+        return Box(left, top, right, bottom)
+    }
+
+    fun zoneBox(c: Box, zone: Zone): Box {
+        val bw = max(1, c.w * 3 / 10)
+        val bh = max(1, c.h * 3 / 10)
+        return when (zone) {
+            Zone.ALL -> c
+            Zone.LEFT -> Box(c.x0, c.y0, c.x0 + bw, c.y1)
+            Zone.RIGHT -> Box(c.x1 - bw, c.y0, c.x1, c.y1)
+            Zone.TOP -> Box(c.x0, c.y0, c.x1, c.y0 + bh)
+            Zone.BOTTOM -> Box(c.x0, c.y1 - bh, c.x1, c.y1)
+        }
+    }
+
+    /**
+     * A zone's color. Each pixel weighs s²·v (saturation squared times value): gray and white
+     * areas barely count, while dark but colored ones (a night-blue sky) keep their color.
+     * Brightness is taken over all pixels.
+     */
+    fun sample(f: Frame, box: Box): ZoneColor {
+        var rs = 0.0
+        var gs = 0.0
+        var bs = 0.0
+        var ws = 0.0
+        var lv = 0L
+        var n = 0
+        for (y in box.y0 until box.y1) {
+            var i = y * f.rowStride + box.x0 * f.pixelStride
+            for (x in box.x0 until box.x1) {
+                val r = f.data[i].toInt() and 0xFF
+                val g = f.data[i + 1].toInt() and 0xFF
+                val b = f.data[i + 2].toInt() and 0xFF
+                val mx = max(r, max(g, b))
+                val c = mx - min(r, min(g, b))
+                lv += mx
+                n++
+                if (mx > MIN_VALUE && c > mx * MIN_SAT) {
+                    val w = c.toDouble() * c / mx
+                    rs += r * w; gs += g * w; bs += b * w; ws += w
+                }
+                i += f.pixelStride
+            }
+        }
+        if (n == 0) return ZoneColor(WARM[0], WARM[1], WARM[2], 0f)
+        val level = lv.toFloat() / n / 255f
+        // Almost no colored pixels: a gray scene, so shine warm white.
+        if (ws < n * 255.0 * 0.006) return ZoneColor(WARM[0], WARM[1], WARM[2], level)
+        return ZoneColor((rs / ws / 255).toFloat(), (gs / ws / 255).toFloat(), (bs / ws / 255).toFloat(), level)
+    }
+
+    /** The brightest channel in the frame: 0..6 means an empty frame (that's how protected video looks). */
+    fun peak(f: Frame): Int {
+        var p = 0
+        for (y in 0 until f.height) for (x in 0 until f.width) {
+            val m = maxChannel(f, x, y)
+            if (m > p) { p = m; if (p > 6) return p }
+        }
+        return p
+    }
+
+    private fun maxChannel(f: Frame, x: Int, y: Int): Int {
+        val i = y * f.rowStride + x * f.pixelStride
+        return max(f.data[i].toInt() and 0xFF, max(f.data[i + 1].toInt() and 0xFF, f.data[i + 2].toInt() and 0xFF))
+    }
+}
+
+object ColorMath {
+    fun toLight(c: ZoneColor, s: Settings): LightValue {
+        val hsv = rgbToHsv(c.r, c.g, c.b)
+        val sat = (hsv[1] * s.saturation / 100f).coerceIn(0f, 1f)
+        val range = s.maxBrightness - s.minBrightness
+        val bright = s.minBrightness + range * c.level.coerceIn(0f, 1f).pow(s.darkMode.gamma)
+        return LightValue(
+            h = hsv[0].roundToInt().mod(360),
+            s = (sat * 100).roundToInt(),
+            brightness = bright.roundToInt().coerceIn(1, 100),
+        )
+    }
+
+    /** Whether the color changed enough to be worth a request to the cloud. */
+    fun differs(a: LightValue, b: LightValue): Boolean {
+        val dh = abs(a.h - b.h).let { min(it, 360 - it) }
+        val hueMatters = max(a.s, b.s) > 12
+        return (hueMatters && dh > 7) || abs(a.s - b.s) > 7 || abs(a.brightness - b.brightness) > 4
+    }
+
+    /** h in degrees, s and v in 0..1. */
+    fun rgbToHsv(r: Float, g: Float, b: Float): FloatArray {
+        val mx = max(r, max(g, b))
+        val mn = min(r, min(g, b))
+        val d = mx - mn
+        val h = when {
+            d == 0f -> 0f
+            mx == r -> 60f * (((g - b) / d).mod(6f))
+            mx == g -> 60f * ((b - r) / d + 2f)
+            else -> 60f * ((r - g) / d + 4f)
+        }
+        return floatArrayOf(h, if (mx == 0f) 0f else d / mx, mx)
+    }
+}
+
+/**
+ * Takes frames and smooths the color of each zone. Thread-safe.
+ *
+ * New frames only come when the picture changes, so "dark" and "empty" are judged by the
+ * content of the last frame, not by the time since the last frame.
+ */
+class ColorEngine {
+    private val lock = Any()
+    private val state = HashMap<Zone, ZoneColor>()
+    @Volatile private var darkSince = 0L
+    @Volatile private var emptySince = 0L
+    @Volatile var frames = 0L
+        private set
+
+    /** How many ms the picture has been dark (0: it's bright). */
+    fun darkFor(now: Long) = darkSince.let { if (it == 0L) 0L else now - it }
+
+    /** How many ms the frames have been fully black: the sign of video protected from capture. */
+    fun emptyFor(now: Long) = emptySince.let { if (it == 0L) 0L else now - it }
+
+    /** How many ms in a row a real picture has been on screen (0: empty now, or no frames yet). */
+    fun filledFor(now: Long) = filledSince.let { if (it == 0L) 0L else now - it }
+    @Volatile private var filledSince = 0L
+
+    fun onFrame(f: Frame, alpha: Float, now: Long) {
+        val content = FrameAnalyzer.content(f)
+        val samples = Zone.entries.associateWith { FrameAnalyzer.sample(f, FrameAnalyzer.zoneBox(content, it)) }
+        val dark = (samples[Zone.ALL]?.level ?: 0f) <= 0.02f
+        darkSince = if (!dark) 0L else if (darkSince == 0L) now else darkSince
+        val empty = dark && FrameAnalyzer.peak(f) <= 6
+        emptySince = if (!empty) 0L else if (emptySince == 0L) now else emptySince
+        filledSince = if (empty) 0L else if (filledSince == 0L) now else filledSince
+        synchronized(lock) {
+            for ((zone, s) in samples) {
+                val prev = state[zone]
+                state[zone] = if (prev == null) s else ZoneColor(
+                    prev.r + (s.r - prev.r) * alpha,
+                    prev.g + (s.g - prev.g) * alpha,
+                    prev.b + (s.b - prev.b) * alpha,
+                    prev.level + (s.level - prev.level) * alpha,
+                )
+            }
+        }
+        frames++
+    }
+
+    fun snapshot(): Map<Zone, ZoneColor> = synchronized(lock) { HashMap(state) }
+}

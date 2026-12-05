@@ -1,0 +1,221 @@
+package io.tvled.ui
+
+import android.app.Application
+import android.os.SystemClock
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import io.tvled.App
+import io.tvled.R
+import androidx.annotation.StringRes
+import io.tvled.data.Lamp
+import io.tvled.data.Settings
+import io.tvled.data.Zone
+import io.tvled.data.step
+import io.tvled.keypage.KeyPage
+import io.tvled.service.AmbientRuntime
+import io.tvled.service.AmbientService
+import io.tvled.service.ConsentActivity
+import io.tvled.service.Phase
+import io.tvled.update.Updates
+import io.tvled.yandex.Light
+import io.tvled.yandex.TokenText
+import io.tvled.yandex.YandexIot
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.IOException
+
+enum class KeyPhase { WAITING, CHECKING, ACCEPTED, EXPIRED, NO_NETWORK }
+
+data class KeyUi(
+    val url: String? = null,
+    val secondsLeft: Int = 0,
+    val phase: KeyPhase = KeyPhase.WAITING,
+    val message: String? = null,
+    val error: Boolean = false,
+)
+
+sealed interface LampsUi {
+    data object Loading : LampsUi
+    data class Loaded(val lights: List<Light>) : LampsUi
+    data class Failed(val message: String) : LampsUi
+}
+
+class AppViewModel(app: Application) : AndroidViewModel(app) {
+    private val store = App.store(app)
+    val settings: StateFlow<Settings> = store.settings
+    val hasToken: StateFlow<Boolean> = store.hasToken
+    val status = AmbientRuntime.status
+
+    private val _key = MutableStateFlow(KeyUi())
+    val key: StateFlow<KeyUi> = _key.asStateFlow()
+    private var page: KeyPage? = null
+    private var ticker: Job? = null
+
+    private val _lamps = MutableStateFlow<LampsUi>(LampsUi.Loading)
+    val lamps: StateFlow<LampsUi> = _lamps.asStateFlow()
+
+    private fun str(@StringRes id: Int, vararg args: Any): String = getApplication<Application>().getString(id, *args)
+
+    // ---- the backlight ----
+
+    /** null when it started; otherwise the screen where the person still has to set something up. */
+    fun toggle(): Screen? {
+        val running = status.value.phase.let { it == Phase.RUNNING || it == Phase.PAUSED || it == Phase.STARTING }
+        if (running) {
+            AmbientService.stop(getApplication())
+            return null
+        }
+        if (!hasToken.value) return Screen.KEY
+        if (settings.value.lamps.isEmpty()) return Screen.LAMPS
+        ConsentActivity.launch(getApplication())
+        return null
+    }
+
+    fun update(transform: (Settings) -> Settings) = store.update(transform)
+
+    // ---- the key ----
+
+    fun openKeyPage() {
+        closeKeyPage()
+        val p = KeyPage.open(getApplication(), ::checkKey) { accepted ->
+            if (!accepted) _key.update { if (it.phase == KeyPhase.ACCEPTED) it else it.copy(phase = KeyPhase.EXPIRED) }
+        }
+        if (p == null) {
+            _key.value = KeyUi(phase = KeyPhase.NO_NETWORK, message = str(R.string.key_tv_offline), error = true)
+            return
+        }
+        page = p
+        _key.value = KeyUi(url = p.url, secondsLeft = (KeyPage.LIFETIME_MS / 1000).toInt())
+        ticker = viewModelScope.launch {
+            while (isActive) {
+                val left = ((p.expiresAt - SystemClock.elapsedRealtime()) / 1000).toInt().coerceAtLeast(0)
+                _key.update { it.copy(secondsLeft = left) }
+                if (left == 0) break
+                delay(1000)
+            }
+        }
+    }
+
+    fun closeKeyPage() {
+        ticker?.cancel()
+        page?.close()
+        page = null
+    }
+
+    /** Typed with the remote. */
+    fun submitTyped(text: String) {
+        viewModelScope.launch {
+            _key.update { it.copy(phase = KeyPhase.CHECKING, message = null, error = false) }
+            withContext(Dispatchers.IO) { checkKey(text) }
+        }
+    }
+
+    fun removeKey() {
+        store.setToken(null)
+        AmbientService.stop(getApplication())
+        _key.update { it.copy(phase = KeyPhase.WAITING, message = str(R.string.key_removed), error = false) }
+    }
+
+    /** Called both from the phone page (on its thread) and from the remote. */
+    private fun checkKey(raw: String): KeyPage.Reply {
+        _key.update { it.copy(phase = KeyPhase.CHECKING, message = null, error = false) }
+        val token = TokenText.clean(raw)
+        val reply = if (token == null) {
+            KeyPage.Reply(false, str(R.string.key_not_token))
+        } else try {
+            val lights = YandexIot(token).lights()
+            store.setToken(token)
+            if (settings.value.lamps.isEmpty() && lights.size == 1) {
+                store.update { it.copy(lamps = listOf(Lamp(lights[0].id, lights[0].name))) }
+            }
+            _lamps.value = LampsUi.Loaded(lights)
+            val found = if (lights.isEmpty()) str(R.string.key_found_none)
+            else getApplication<Application>().resources.getQuantityString(R.plurals.key_found, lights.size, lights.size)
+            KeyPage.Reply(true, str(R.string.key_accepted, found))
+        } catch (e: YandexIot.HttpError) {
+            KeyPage.Reply(false, if (e.unauthorized) str(R.string.key_rejected) else str(R.string.key_yandex_error, e.message.orEmpty()))
+        } catch (e: IOException) {
+            KeyPage.Reply(false, str(R.string.key_unreachable, e.message.orEmpty()))
+        }
+        _key.update {
+            it.copy(
+                phase = if (reply.ok) KeyPhase.ACCEPTED else KeyPhase.WAITING,
+                message = reply.message,
+                error = !reply.ok,
+            )
+        }
+        if (reply.ok) {
+            ticker?.cancel()
+        }
+        return reply
+    }
+
+    // ---- updates ----
+
+    val update = Updates.state
+    val installedVersion: String = Updates.installedVersion(app)
+
+    /** OK on *Updates*: installs a ready update, otherwise checks now. */
+    fun updateNow() {
+        val app = getApplication<Application>()
+        if (Updates.state.value.busy) return
+        val ready = Updates.ready(app)
+        viewModelScope.launch(Dispatchers.IO) { if (ready) Updates.install(app) else Updates.check(app) }
+    }
+
+    /** The home screen says once per version that an update is ready (the week's check found it). */
+    fun tellUpdateOnce(): String? {
+        val app = getApplication<Application>()
+        val s = Updates.state.value
+        if (!Updates.ready(app, s)) return null
+        val prefs = app.getSharedPreferences("update", 0)
+        if (prefs.getString("told", null) == s.version) return null
+        prefs.edit().putString("told", s.version).apply()
+        return s.version
+    }
+
+    // ---- the lights ----
+
+    fun loadLamps() {
+        val token = store.token() ?: return run { _lamps.value = LampsUi.Failed(str(R.string.lights_need_key)) }
+        if (_lamps.value !is LampsUi.Loaded) _lamps.value = LampsUi.Loading
+        viewModelScope.launch {
+            _lamps.value = try {
+                val lights = withContext(Dispatchers.IO) { YandexIot(token).lights() }
+                // Pick up the current names of the chosen lights.
+                store.update { s ->
+                    s.copy(lamps = s.lamps.map { l -> lights.firstOrNull { it.id == l.id }?.let { l.copy(name = it.name) } ?: l })
+                }
+                LampsUi.Loaded(lights)
+            } catch (e: YandexIot.HttpError) {
+                LampsUi.Failed(if (e.unauthorized) str(R.string.msg_key_rejected) else str(R.string.key_yandex_error, e.message.orEmpty()))
+            } catch (e: IOException) {
+                LampsUi.Failed(str(R.string.msg_no_connection))
+            }
+        }
+    }
+
+    fun toggleLamp(light: Light) = store.update { s ->
+        if (s.lamps.any { it.id == light.id }) s.copy(lamps = s.lamps.filterNot { it.id == light.id })
+        else s.copy(lamps = s.lamps + Lamp(light.id, light.name))
+    }
+
+    fun stepZone(id: String, dir: Int) = store.update { s ->
+        s.copy(lamps = s.lamps.map { if (it.id == id) it.copy(zone = it.zone.step(dir)) else it })
+    }
+
+    override fun onCleared() {
+        closeKeyPage()
+    }
+}
+
+/** For the preview: which zones are in use at all. */
+fun Settings.usedZones(): Set<Zone> = lamps.map { it.zone }.toSet()

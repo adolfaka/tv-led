@@ -1,0 +1,55 @@
+# Builds TV-LED.apk and publishes it as a GitHub release, in either of two ways:
+#   - push a tag: git tag v1.0.1 && git push origin v1.0.1
+#   - or on GitHub: Actions → Release → Run workflow, and type the version (1.0.1); the tag is made for you.
+# The version goes into the APK (versionName 1.0.1, versionCode 10001), so each release must be higher.
+# The APK is signed with your release key from the repository's secrets:
+#   KEYSTORE_BASE64 (base64 of the .jks file), KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD.
+# Keep that key safe: Android only installs an update signed with the same key.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, like 1.0.1"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version
+        run: |
+          v="${VERSION#v}"
+          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "The version must look like 1.0.1, not $VERSION"; exit 1; }
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || { echo "Add the KEYSTORE_* secrets first"; exit 1; }
+          echo "$KEYSTORE_BASE64" | base64 -d > release.jks
+          printf 'storeFile=release.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > keystore.properties
+      - run: ./gradlew testDebugUnitTest assembleRelease -PappVersion="$VERSION"
+      - run: cp app/build/outputs/apk/release/app-release.apk TV-LED.apk
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        # From a tag, the release goes on that tag; from the button, gh makes the tag on this commit.
+        run: gh release create "v$VERSION" TV-LED.apk --target "$GITHUB_SHA" --title "TV LED $VERSION" --generate-notes

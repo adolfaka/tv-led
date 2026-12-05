@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Подсветка ТВ</string>
+
+    <string name="zone_all">Весь экран</string>
+    <string name="zone_left">Левый край</string>
+    <string name="zone_right">Правый край</string>
+    <string name="zone_top">Верх</string>
+    <string name="zone_bottom">Низ</string>
+
+    <string name="stop_restore">Вернуть как было</string>
+    <string name="stop_off">Выключить</string>
+    <string name="stop_keep">Оставить последний цвет</string>
+    <string name="stop_restore_hint">Светильники вернутся к прежнему цвету</string>
+    <string name="stop_off_hint">Светильники погаснут</string>
+    <string name="stop_keep_hint">Ничего не менять</string>
+
+    <string name="speed_fast">Быстро</string>
+    <string name="speed_normal">Обычно</string>
+    <string name="speed_smooth">Плавно</string>
+    <string name="speed_fast_hint">Цвет меняется почти сразу, но может мерцать</string>
+    <string name="speed_normal_hint">Баланс скорости и плавности</string>
+    <string name="speed_smooth_hint">Мягкие переходы, без резких скачков</string>
+
+    <string name="dark_dim">Приглушать</string>
+    <string name="dark_soft">Смягчать</string>
+    <string name="dark_off">Гасить</string>
+    <string name="dark_dim_hint">Свет плавно уходит к минимуму вместе с картинкой</string>
+    <string name="dark_soft_hint">Тёмные сцены светятся заметнее — меньше контраста с экраном</string>
+    <string name="dark_off_hint">На чёрном экране светильник выключается</string>
+
+    <string name="scene_as_stop">Как при выключении</string>
+    <string name="scene_gaming">Игра</string>
+    <string name="scene_night">Ночь</string>
+    <string name="scene_candle">Свеча</string>
+    <string name="scene_romance">Романтика</string>
+    <string name="scene_reading">Чтение</string>
+    <string name="scene_party">Вечеринка</string>
+    <string name="scene_northern">Северное сияние</string>
+    <string name="scene_fairy">Сказка</string>
+    <string name="scene_miracle">Чудо</string>
+    <string name="scene_christmas">Рождество</string>
+    <string name="scene_snake">Змейка</string>
+
+    <string name="turn_on">Включить подсветку</string>
+    <string name="turn_off">Выключить подсветку</string>
+    <string name="section_connection">Подключение</string>
+    <string name="yandex_key">Ключ Яндекса</string>
+    <string name="key_connected">Подключён</string>
+    <string name="key_missing">Не задан — нажмите, чтобы добавить</string>
+    <string name="lights">Светильники</string>
+    <string name="lights_none">Не выбраны</string>
+    <string name="section_color">Цвет и яркость</string>
+    <string name="min_brightness">Яркость: минимум</string>
+    <string name="min_brightness_hint">Тёмные сцены не опускают свет ниже</string>
+    <string name="dark_scenes">Тёмные сцены</string>
+    <string name="max_brightness">Яркость: максимум</string>
+    <string name="max_brightness_hint">Самые светлые сцены</string>
+    <string name="saturation">Насыщенность</string>
+    <string name="saturation_hint">Выше — цвета ярче и сочнее</string>
+    <string name="speed">Реакция</string>
+    <string name="section_behavior">Поведение</string>
+    <string name="on_stop">При выключении</string>
+    <string name="on_hdmi">На HDMI (PS5)</string>
+    <string name="on_hdmi_when">Пока на экране HDMI-вход</string>
+    <string name="on_standby">Когда ТВ засыпает</string>
+    <string name="on_standby_when">Пока телевизор выключен</string>
+    <string name="on_protected">При защищённом видео</string>
+    <string name="on_protected_when">Пока картинка не попадает в захват (SmartTube и т. п.)</string>
+    <string name="protected_off">Как тёмные сцены</string>
+    <string name="protected_off_hint">Без паузы: свет ведёт себя как в «Тёмные сцены»</string>
+    <string name="pause_protected">защищённое видео</string>
+    <string name="scene_hint_as_stop">%1$s — как в «При выключении»</string>
+    <string name="scene_hint">%1$s — сцена ленты «%2$s»</string>
+    <string name="autostart">Запускать при включении ТВ</string>
+    <string name="autostart_hint">После полной загрузки телевизора</string>
+
+    <string name="section_about">О приложении</string>
+    <string name="updates">Обновления</string>
+    <string name="update_line">Версия %1$s · %2$s</string>
+    <string name="update_check">OK — проверить</string>
+    <string name="update_checking">проверяю…</string>
+    <string name="update_downloading">загружаю…</string>
+    <string name="update_current">последняя</string>
+    <string name="update_build">вышла %1$s — соберите заново</string>
+    <string name="update_install">OK — установить %1$s</string>
+    <string name="update_offline">нет связи</string>
+    <string name="update_failed">не удалось обновить</string>
+    <string name="update_ready_toast">Готова версия %1$s: её установит «Обновления» внизу настроек.</string>
+
+    <string name="status_off">Выключена</string>
+    <string name="status_starting">Запускается…</string>
+    <string name="status_running">Работает</string>
+    <string name="status_running_updates">Работает · смен цвета: %1$d</string>
+    <string name="status_paused">Пауза: %1$s</string>
+    <string name="status_stopping">Останавливается…</string>
+
+    <string name="hint_protected">Картинка не попадает в захват — это приложение защищает видео. Подсветка оживёт, как только изображение снова станет доступно.</string>
+    <string name="hint_add_key">Начните с ключа Яндекса справа.</string>
+    <string name="hint_pick_lights">Выберите светильники справа.</string>
+    <string name="hint_overlay">Автозапуску нужно разрешение «Поверх других окон» для этого приложения.</string>
+
+    <string name="pause_standby">телевизор в режиме ожидания</string>
+    <string name="pause_hdmi">на экране %1$s</string>
+    <string name="msg_hdmi">Картинку с HDMI-входа телевизор не отдаёт в захват. Подсветка продолжит сама, когда вы вернётесь в приложения.</string>
+    <string name="msg_add_key">Добавьте ключ Яндекса</string>
+    <string name="msg_pick_lights">Выберите светильники</string>
+    <string name="msg_no_consent">Захват экрана не разрешён</string>
+    <string name="msg_capture_failed">Не удалось начать захват экрана</string>
+    <string name="msg_allow_debugging">Подтвердите на экране ТВ «Разрешить отладку» и отметьте «Всегда разрешать».</string>
+    <string name="msg_no_debugging">Нет доступа к отладке ТВ: %1$s. Пробую снова…</string>
+    <string name="msg_key_rejected">Яндекс отклонил ключ — добавьте новый</string>
+    <string name="msg_yandex_error">Яндекс: %1$s</string>
+    <string name="msg_no_connection">Нет связи с Яндексом</string>
+    <string name="notification_channel">Подсветка</string>
+    <string name="notification_title">Подсветка работает</string>
+    <string name="notification_text">Лента повторяет цвет экрана</string>
+
+    <string name="key_no_network">Нет сети</string>
+    <string name="key_expired">Код устарел</string>
+    <string name="key_no_camera">Нет камеры? Откройте на телефоне в той же сети:</string>
+    <string name="key_time_left">Страница работает ещё %1$d:%2$02d</string>
+    <string name="key_have_one">Ключ уже добавлен. Новый ключ заменит его.</string>
+    <string name="key_intro">Подсветка управляет светильниками через умный дом Яндекса. Для этого нужен OAuth-токен с правами на умный дом.</string>
+    <string name="key_step1">Отсканируйте QR-код камерой телефона.</string>
+    <string name="key_step2">Вставьте токен на открывшейся странице. Если токена нет — там есть пошаговая подсказка.</string>
+    <string name="key_step3">Нажмите «Отправить» — телевизор сам проверит ключ.</string>
+    <string name="key_pick_lights">Выбрать светильники</string>
+    <string name="key_type">Ввести с пульта</string>
+    <string name="key_new_code">Новый код</string>
+    <string name="key_remove">Удалить ключ</string>
+    <string name="key_checking">Проверяю ключ в Яндексе…</string>
+    <string name="key_expired_long">Код устарел. Нажмите «Новый код».</string>
+    <string name="key_waiting">Жду телефон…</string>
+    <string name="key_check">Проверить</string>
+    <string name="key_tv_offline">Телевизор не в локальной сети</string>
+    <string name="key_removed">Ключ удалён</string>
+    <string name="key_not_token">Это не похоже на OAuth-токен Яндекса.</string>
+    <string name="key_accepted">Ключ принят, %1$s.</string>
+    <string name="key_found_none">цветных светильников не найдено</string>
+    <plurals name="key_found">
+        <item quantity="one">%1$d цветной светильник</item>
+        <item quantity="few">%1$d цветных светильника</item>
+        <item quantity="many">%1$d цветных светильников</item>
+        <item quantity="other">%1$d цветного светильника</item>
+    </plurals>
+    <string name="key_rejected">Яндекс отклонил этот ключ.</string>
+    <string name="key_yandex_error">Ошибка Яндекса: %1$s</string>
+    <string name="key_unreachable">Не удалось связаться с Яндексом: %1$s</string>
+
+    <string name="lights_help">OK — включить светильник в подсветку. ◀ ▶ — часть экрана, по которой он подбирает цвет.</string>
+    <string name="refresh">Обновить</string>
+    <string name="lights_loading">Загружаю список из Яндекса…</string>
+    <string name="lights_empty">В умном доме нет цветных светильников. Добавьте ленту или лампу в приложении «Дом с Алисой» и нажмите «Обновить».</string>
+    <string name="lights_need_key">Сначала добавьте ключ Яндекса</string>
+    <string name="light_offline">не в сети</string>
+    <string name="light_unused">Не используется</string>
+</resources>

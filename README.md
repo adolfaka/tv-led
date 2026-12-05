@@ -1,0 +1,217 @@
+<div align="center">
+
+<img src="docs/assets/logo.svg" width="96" alt="">
+
+# TV LED
+
+**Your Yandex smart lights follow the colors on your TV screen.**
+
+An Android TV app for the LED strip or color bulb you already have in Yandex Smart Home.<br>
+No extra hardware, no root. Open source. Built with Claude Code.
+
+[Install](#install) · [First start](#first-start) · [Settings](#settings) · [How it works](#how-it-works) · [Privacy](#privacy)
+
+<img src="docs/screenshots/1-tv-led.webp" width="880" alt="TV LED on a TV: the live preview glows with the screen's colors, settings on the right">
+
+</div>
+
+## What you get
+
+- **The screen's colors on your lights, live.** A strip behind the TV glows with what's on screen, a couple of
+  times a second. Black bars of films are left out, gray scenes turn into a soft warm white.
+- **A part of the screen for each light.** The strip takes the whole screen, a lamp on the left the left edge,
+  one on the right the right edge, or the top or bottom.
+- **Dark scenes your way.** *Dim* fades the light with the picture, *Soften* keeps dark scenes glowing,
+  *Turn off* switches the lights off on a black screen.
+- **Smart pauses.** Switch to a game console on HDMI, and the strip turns to its *Gaming* scene. Turn the TV off,
+  and it goes to *Night*. Both scenes are yours to pick (or *Same as on stop*), and the backlight comes back by
+  itself when you're back in apps.
+- **Puts things back.** Stop the backlight, and the lights return to the color they had, turn off, or keep the
+  last color: your choice.
+- **The key from your phone.** Scan a QR code on the TV and paste your Yandex token on your phone. No typing
+  with the remote (though you can).
+- **Works where screen capture is locked.** Yandex TVs have no screen capture permission dialog: there TV LED
+  captures the screen through the TV's own debugging bridge, like [scrcpy](https://github.com/Genymobile/scrcpy).
+  On other Android TVs it uses Android's standard screen capture.
+- **Starts with the TV**, if you like, and shows a live preview of the colors it sends.
+- **Updates itself.** Once a week the APK from the releases looks for a newer release and downloads it; the home
+  screen then says so once, and *Updates* (the last row) installs it through Android's installer, which asks first.
+- **English and Russian**, following the TV's language.
+
+## Screenshots
+
+<img src="docs/screenshots/2-settings.webp" width="880" alt="Settings: reaction speed, what happens on stop, the scenes for HDMI and standby">
+<img src="docs/screenshots/3-connect.webp" width="880" alt="The Yandex key screen with a QR code, and the page it opens on a phone">
+<img src="docs/screenshots/4-lights.webp" width="880" alt="The lights screen: each light gets its own part of the screen">
+
+## What you need
+
+- **An Android TV** on Android 8 or newer. Tested on a Yandex TV (YNDX-00092, Android 11).
+- **A color light in Yandex Smart Home** (the Дом с Алисой app): an LED strip or a bulb that takes any color.
+- **A Yandex OAuth token** with smart home access (`iot:view`, `iot:control`). The phone page shows how to get one
+  in a minute, [below](#the-yandex-key) too.
+- **On Yandex TVs, network debugging on** (ADB on port 5555): that's how the app reaches the screen there.
+
+## Install
+
+### The easy way: an AI assistant
+
+1. **On the TV**, turn on developer mode: *Settings → Device Preferences → About* → press *Build* 7 times
+   (the names differ a little between brands). Then in *Developer options* turn on **USB debugging** (and
+   **Network debugging**, if the TV has it). Write down the TV's IP address (*Settings → Network*).
+2. **On your computer**, open an AI coding assistant ([Claude Code](https://claude.com/claude-code), Codex or
+   another) and say:
+   > Install TV LED (github.com/adolfaka/tv-led) on my TV at 192.168.1.50.
+
+   It downloads the code, installs the tools it needs, builds the app, puts it on your TV, and asks before
+   anything important. Swap in your TV's IP.
+3. **On the TV**, open *TV LED* and go on with [First start](#first-start).
+
+### The ready APK from a USB stick
+
+No computer skills needed:
+
+1. Download `TV-LED.apk` from the [latest release](https://github.com/adolfaka/tv-led/releases/latest) and copy it
+   to a USB stick.
+2. Plug the stick into the TV and open `TV-LED.apk` in a file manager. If the TV has none, install one from its app
+   store (for example *X-plore File Manager* or *File Commander*).
+3. The first time, Android asks to allow the file manager to install apps: allow it, then press *Install*.
+4. Open *TV LED* and go on with [First start](#first-start). Later versions come by themselves:
+   see [Updates](#updates).
+
+### The ready APK with adb
+
+Or install it from a computer with [adb](https://developer.android.com/tools/releases/platform-tools):
+
+```bash
+adb connect 192.168.1.50:5555
+adb install -r TV-LED.apk
+```
+
+### Build it yourself
+
+You need JDK 17 and the Android SDK (platform 35). On a Mac:
+
+```bash
+brew install --cask temurin@17 android-commandlinetools android-platform-tools
+sdkmanager "platforms;android-35" "build-tools;35.0.0"
+git clone https://github.com/adolfaka/tv-led && cd tv-led
+./gradlew testDebugUnitTest assembleRelease
+adb connect 192.168.1.50:5555
+adb install -r app/build/outputs/apk/release/app-release.apk
+```
+
+Release builds are signed with the debug key unless you add your own: copy
+[`keystore.example.properties`](keystore.example.properties) to `keystore.properties` and fill it in.
+
+## First start
+
+1. **The key.** *Yandex key* → scan the QR code with your phone, paste the token on the page that opens and press
+   *Send to the TV*. The TV checks it with Yandex and says how many color lights it found.
+2. **The lights.** *Lights* → OK adds a light to the backlight, ◀ ▶ picks the part of the screen it follows.
+3. **Turn it on.** *Turn on the backlight*. On a Yandex TV, the TV asks *Allow USB debugging?* for TV LED the
+   first time: tick *Always allow* and accept. On other TVs, Android asks whether to allow screen capture.
+
+### The Yandex key
+
+1. Open [oauth.yandex.ru/client/new](https://oauth.yandex.ru/client/new), platform *For API access or debugging*.
+2. Under access, pick *Smart Home*: `iot:view` and `iot:control`. Create the app.
+3. Open `https://oauth.yandex.ru/authorize?response_type=token&client_id=<its ClientID>` and copy the token
+   Yandex shows. The phone page does step 3 for you: paste the ClientID there and press *Get the token*.
+
+## Settings
+
+| Setting | What it does |
+|---|---|
+| Brightness: minimum / maximum | The range the lights use, from the darkest to the brightest scene. |
+| Dark scenes | *Dim*, *Soften* or *Turn off* on a black screen. |
+| Saturation | ×0.8 to ×2.0: higher makes colors richer. |
+| Reaction | *Fast* (about 0.5 s), *Normal* (0.8 s) or *Smooth* (1.5 s, the softest transitions). |
+| On stop | *Restore* the lights, *Turn off* or *Keep last color*. |
+| On HDMI (PS5) | The scene while an HDMI input is on screen. *Gaming* by default. |
+| When the TV sleeps | The scene while the TV is off. *Night* by default. |
+| On protected video | The scene while an app's video can't be captured (SmartTube, DRM): after 10 s of fully black frames. *Night* by default; *Like dark scenes* means no pause. |
+| Start with the TV | Turns the backlight on after the TV starts (on TVs with a screen capture dialog it needs *Display over other apps*). |
+| Updates | The version, and what the last check found. OK installs a downloaded update, or checks right away. |
+
+The scenes in the list are the ones a Yandex LED strip accepts. A light that lacks one says so in the log
+(`pause scene failed`), and *Same as on stop* always works.
+
+### Updates
+
+Once a week the APK from the [releases](https://github.com/adolfaka/tv-led/releases) looks for a newer release and
+downloads it; the home screen then says so once, and *Updates* (the last row of the settings) installs it through
+Android's installer, which asks first (and, the first time, asks to allow TV LED to install apps). OK on *Updates*
+also checks right away. The download must come from this repository's releases, match the size and SHA-256 GitHub
+lists, be newer, and be signed with the project's key. A build you made yourself checks only when you press
+*Updates*, and only says when a new version is out: build it again to update.
+
+Installing an update restarts the app: turn the backlight on again (or let *Start with the TV* do it next time).
+
+## What it can't do
+
+- **It's as fast as the cloud.** Yandex lights are controlled only through Yandex's servers, so colors change a
+  couple of times a second, not every frame. Great for mood, not for strobe effects.
+- **No colors from HDMI or protected video.** The TV doesn't pass an HDMI picture (a console, a set-top box) or
+  DRM-protected video (SmartTube, some films in streaming apps) to screen capture. On HDMI the strip turns to the
+  scene you picked; on protected video it does too, after 10 seconds of fully black frames, and the backlight comes
+  back as soon as a picture does.
+- **Yandex Smart Home lights only.** Other systems (Philips Hue, Home Assistant, WLED) aren't supported yet.
+
+## How it works
+
+- **Capture.** On Yandex TVs the app connects to the TV's own ADB (`127.0.0.1:5555`, with its own key: that's the
+  *Allow USB debugging?* prompt) and starts a small process from its own APK with shell rights. That process
+  mirrors the screen into a 160×90 surface, as scrcpy does, and streams the frames back. Elsewhere it's Android's
+  `MediaProjection`.
+- **Color.** Each zone's color is a weighted average where vivid pixels count most, so a dark blue night sky stays
+  blue and gray walls don't wash it out. Frames are smoothed, and a command only goes out when the color changed
+  enough to be seen.
+- **Pauses.** Every 2 seconds the app reads `dumpsys tv_input`: when the main TV input session is on a hardware HDMI
+  port, it pauses and sends the HDMI scene. Screen on and off come from Android's broadcasts.
+- **Lights.** Commands go to the [Yandex Smart Home API](https://yandex.ru/dev/dialogs/smart-home/doc/concepts/platform-protocol.html)
+  (`api.iot.yandex.net`).
+
+| File | What it is |
+|---|---|
+| [`AmbientService.kt`](app/src/main/java/io/tvled/service/AmbientService.kt) | The backlight: capture, pauses, commands |
+| [`ShellCapture.kt`](app/src/main/java/io/tvled/capture/ShellCapture.kt), [`Grabber.kt`](app/src/main/java/io/tvled/grabber/Grabber.kt) | Capture through the TV's own ADB |
+| [`ScreenCapture.kt`](app/src/main/java/io/tvled/capture/ScreenCapture.kt) | Capture through MediaProjection |
+| [`HdmiDetector.kt`](app/src/main/java/io/tvled/capture/HdmiDetector.kt) | Is an HDMI input on screen |
+| [`ColorEngine.kt`](app/src/main/java/io/tvled/engine/ColorEngine.kt) | Frames to colors |
+| [`YandexIot.kt`](app/src/main/java/io/tvled/yandex/YandexIot.kt) | The Yandex Smart Home API |
+| [`KeyPage.kt`](app/src/main/java/io/tvled/keypage/KeyPage.kt), [`Html.kt`](app/src/main/java/io/tvled/keypage/Html.kt) | The key from a phone |
+| [`Updates.kt`](app/src/main/java/io/tvled/update/Updates.kt) | Updates from GitHub's releases |
+| [`ui/`](app/src/main/java/io/tvled/ui) | The TV screens |
+| [`tools/make_icons.py`](tools/make_icons.py) | The icon, the banner and the logo |
+
+## Troubleshooting
+
+- **"No access to the TV's debugging".** Turn on USB debugging (and Network debugging) on the TV. If the TV doesn't
+  listen on port 5555, connect it once by USB and run `adb tcpip 5555`. If you declined *Allow USB debugging?*,
+  turn the backlight off and on to be asked again.
+- **"Yandex rejected the key".** The token expired or was revoked: add a new one in *Yandex key*.
+- **The lights don't react.** See the log: `adb logcat | grep -E "Ambient |AmbientService|ShellCapture"`.
+
+## Privacy
+
+No accounts of ours, no analytics, no tracking. The app talks only to Yandex (`api.iot.yandex.net`) and, once a
+week and when you press *Updates*, to GitHub (`api.github.com`, for this repository's latest release; nothing about
+you is sent). Your token
+stays on the TV, encrypted with an Android Keystore key. The key page works only on your home network, at a random
+address, for 5 minutes, and closes after the first accepted key. Screen frames never leave the TV: only the
+resulting colors go to Yandex.
+
+## Credits
+
+- Built with [Claude Code](https://claude.com/claude-code).
+- The TV's own ADB through [dadb](https://github.com/mobile-dev-inc/dadb) (Apache 2.0); the mirroring trick from
+  [scrcpy](https://github.com/Genymobile/scrcpy) (Apache 2.0). QR codes by [ZXing](https://github.com/zxing/zxing)
+  (Apache 2.0).
+- The banners' lettering: [Space Grotesk](https://fonts.google.com/specimen/Space+Grotesk) and, in Russian, [Inter](https://rsms.me/inter/) (both SIL OFL 1.1).
+- Not affiliated with Yandex, Philips or Sony. Yandex, Alice and PlayStation are trademarks of their owners;
+  Ambilight is a trademark of Philips.
+
+## License
+
+[MIT](LICENSE). Fork it, change it, ship it.

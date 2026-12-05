@@ -1,0 +1,16 @@
+name: An idea
+description: Something TV LED could do better.
+body:
+  - type: markdown
+    attributes:
+      value: Write in English or Russian. Можно писать по-русски.
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like it to do?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why, or when would you use it?
