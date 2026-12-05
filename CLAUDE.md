@@ -27,7 +27,8 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 Release builds are signed with the key from `keystore.properties` (see `keystore.example.properties`), or with the
 debug key when that file is missing. Installing kills the app's process; if the backlight was on, `UpdateReceiver` (`MY_PACKAGE_REPLACED`) turns it
 back on (`AmbientService.wasRunning`).
-Versions: AGP 8.7.3, Gradle 8.9, Kotlin 2.0.21, Compose BOM 2024.10.01, tv-material 1.0.0, minSdk 26.
+Versions: AGP 9.5.3 (Kotlin built in: only the Compose compiler plugin is applied), Gradle 9.9.3, Kotlin 2.5.0,
+Compose BOM 2024.10.01, tv-material 1.1.0, dadb 2.0.0, minSdk 26.
 Icons and the banner are drawn by `tools/make_icons.py`; slides for presentations by `promo/make_promo.py`.
 
 ## Releases
