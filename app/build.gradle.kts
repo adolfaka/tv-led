@@ -69,7 +69,7 @@ dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("com.google.zxing:core:3.5.3")
-    implementation("dev.mobile:dadb:1.2.9") {
+    implementation("dev.mobile:dadb:2.0.0") {
         exclude(group = "org.graalvm.buildtools")
         exclude(group = "org.junit.platform")
         exclude(group = "org.junit.jupiter")
