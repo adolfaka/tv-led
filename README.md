@@ -202,7 +202,8 @@ No accounts of ours, no analytics, no tracking. The app talks only to Yandex (`a
 week and when you press *Updates*, to GitHub (`api.github.com`, for this repository's latest release; nothing about
 you is sent). Your token
 stays on the TV, encrypted with an Android Keystore key. The key page works only on your home network, at a random
-address, for 5 minutes, and closes after the first accepted key. Screen frames never leave the TV: only the
+address, for 5 minutes, and closes after the first accepted key. It is plain HTTP inside your home network (a
+TV can't have a certificate phones trust), so open it on your own Wi-Fi, not on a guest or public one. Screen frames never leave the TV: only the
 resulting colors go to Yandex.
 
 ## Credits

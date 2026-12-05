@@ -77,8 +77,9 @@ class KeyPage private constructor(
                 thread(isDaemon = true, name = "KeyPage answer") {
                     try {
                         socket.use { answer(it) }
-                    } catch (e: IOException) {
-                        Log.d(TAG, "answer: ${e.message}")
+                    } catch (e: Exception) {
+                        // Whatever a request holds, it must not take the app down with it.
+                        Log.d(TAG, "answer: $e")
                     } finally {
                         active.decrementAndGet()
                     }
@@ -94,9 +95,11 @@ class KeyPage private constructor(
 
     private fun answer(socket: Socket) {
         socket.soTimeout = 10_000
+        // A whole request within this time: someone sending a byte now and then can't hold the page's few slots.
+        val deadline = SystemClock.elapsedRealtime() + REQUEST_MS
         val input = socket.getInputStream()
         val out = socket.getOutputStream()
-        val head = readHead(input) ?: return
+        val head = readHead(input, deadline) ?: return
         val requestLine = head.substringBefore("\r\n").split(" ")
         val method = requestLine.getOrNull(0).orEmpty()
         val target = requestLine.getOrNull(1).orEmpty().substringBefore('?')
@@ -113,11 +116,12 @@ class KeyPage private constructor(
         val body = ByteArray(length)
         var read = 0
         while (read < length) {
+            if (SystemClock.elapsedRealtime() > deadline) throw IOException("too slow")
             val n = input.read(body, read, length - read)
             if (n < 0) throw IOException("cut short")
             read += n
         }
-        val key = field(String(body, Charsets.US_ASCII), "key")
+        val key = formField(String(body, Charsets.US_ASCII), "key")
 
         val reply = synchronized(checking) {
             if (closed || accepted.get()) Reply(false, Html.text.expired)
@@ -127,11 +131,12 @@ class KeyPage private constructor(
         if (reply.ok) close()
     }
 
-    private fun readHead(input: InputStream): String? {
+    private fun readHead(input: InputStream, deadline: Long): String? {
         val buf = ByteArrayOutputStream()
         var matched = 0
         val end = "\r\n\r\n"
         while (buf.size() < MAX_HEAD) {
+            if (SystemClock.elapsedRealtime() > deadline) throw IOException("too slow")
             val b = input.read()
             if (b < 0) return null
             buf.write(b)
@@ -148,19 +153,25 @@ class KeyPage private constructor(
             "Cache-Control: no-store\r\n" +
             "Referrer-Policy: no-referrer\r\n" +
             "X-Content-Type-Options: nosniff\r\n" +
+            // Only the page's own inline style and script, forms only to itself, never inside another site's frame.
+            "Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; " +
+            "form-action 'self'; base-uri 'none'; frame-ancestors 'none'\r\n" +
+            "X-Frame-Options: DENY\r\n" +
             "Connection: close\r\n\r\n"
         out.write(head.toByteArray(Charsets.ISO_8859_1))
         out.write(body)
         out.flush()
     }
 
-    private fun field(form: String, name: String): String =
-        form.split('&').firstNotNullOfOrNull { part ->
-            val k = part.substringBefore('=')
-            if (k == name) URLDecoder.decode(part.substringAfter('=', ""), "UTF-8") else null
-        }.orEmpty()
-
     companion object {
+        /** A field of a form (application/x-www-form-urlencoded); "" when it's missing or not well encoded. */
+        internal fun formField(form: String, name: String): String =
+            form.split('&').firstNotNullOfOrNull { part ->
+                val k = part.substringBefore('=')
+                if (k == name) runCatching { URLDecoder.decode(part.substringAfter('=', ""), "UTF-8") }.getOrDefault("")
+                else null
+            }.orEmpty()
+
         private const val TAG = "KeyPage"
         const val LIFETIME_MS = 5 * 60_000L
         private const val MAX_PENDING = 4
@@ -168,6 +179,7 @@ class KeyPage private constructor(
         private const val MAX_REQUESTS = 100
         private const val MAX_HEAD = 8 * 1024
         private const val MAX_BODY = 4 * 1024
+        private const val REQUEST_MS = 20_000L
 
         /** null when the TV has no address on a local network. */
         fun open(context: Context, check: (String) -> Reply, onClosed: (Boolean) -> Unit): KeyPage? {
