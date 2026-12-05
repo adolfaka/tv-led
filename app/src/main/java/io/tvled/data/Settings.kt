@@ -83,6 +83,8 @@ data class Settings(
     val autostart: Boolean = false,
     /** At night (from [nightFrom] to [nightTo] o'clock) the lights are no brighter than this, in %. null: off. */
     val nightMax: Int? = null,
+    /** Apps with a scene of their own: while one is on screen the backlight pauses on its scene (package → scene). */
+    val appScenes: Map<String, PauseScene> = emptyMap(),
     val nightFrom: Int = 23,
     val nightTo: Int = 7,
 )

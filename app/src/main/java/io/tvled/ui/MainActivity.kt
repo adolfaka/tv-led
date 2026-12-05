@@ -17,7 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 
-enum class Screen { HOME, KEY, LAMPS }
+enum class Screen { HOME, KEY, LAMPS, APPS }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -38,6 +38,7 @@ private fun AppRoot(vm: AppViewModel = viewModel()) {
                 Screen.HOME -> HomeScreen(vm) { screen = it }
                 Screen.KEY -> KeyScreen(vm, openLamps = { screen = Screen.LAMPS })
                 Screen.LAMPS -> LampsScreen(vm)
+                Screen.APPS -> AppsScreen(vm)
             }
         }
     }

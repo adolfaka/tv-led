@@ -191,6 +191,15 @@ fun HomeScreen(vm: AppViewModel, navigate: (Screen) -> Unit) {
             ) { d ->
                 vm.update { it.copy(protectedScene = it.protectedScene.stepOrOff(d)) }
             }
+            // Which app is on screen is known only through the TV's debugging (TVs without a capture dialog).
+            if (!ConsentActivity.systemConsentAvailable(context)) {
+                NavRow(
+                    stringResource(R.string.apps),
+                    appsSummary(s),
+                    leading = { IconBadge(Icons.Default.PlayArrow) },
+                    onClick = { navigate(Screen.APPS) },
+                )
+            }
             ToggleRow(
                 stringResource(R.string.autostart),
                 s.autostart,
@@ -208,6 +217,12 @@ fun HomeScreen(vm: AppViewModel, navigate: (Screen) -> Unit) {
             )
         }
     }
+}
+
+@Composable
+private fun appsSummary(s: Settings) = when (s.appScenes.size) {
+    0 -> stringResource(R.string.apps_none)
+    else -> pluralStringResource(R.plurals.apps_count, s.appScenes.size, s.appScenes.size)
 }
 
 @Composable

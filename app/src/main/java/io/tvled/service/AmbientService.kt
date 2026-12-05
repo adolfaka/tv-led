@@ -1,6 +1,7 @@
 package io.tvled.service
 
 import io.tvled.data.forHour
+import io.tvled.capture.ForegroundApp
 import java.util.Calendar
 import android.app.Notification
 import android.app.NotificationChannel
@@ -67,6 +68,8 @@ class AmbientService : Service() {
     @Volatile private var hdmi: String? = null
     /** Paused on video protected from capture (SmartTube, DRM), with the scene from the settings. */
     @Volatile private var protectedPause = false
+    /** Paused on an app with a scene of its own ("package:SCENE"), from the settings' Apps. */
+    @Volatile private var appPause: String? = null
     private var watcher: Job? = null
     @Volatile private var stopping = false
     private var receiverRegistered = false
@@ -77,6 +80,7 @@ class AmbientService : Service() {
                 Intent.ACTION_SCREEN_OFF -> {
                     screenOn = false
                     protectedPause = false
+                    appPause = null
                     AmbientRuntime.update { it.copy(phase = Phase.PAUSED, pauseReason = getString(R.string.pause_standby), message = null) }
                     scope.launch { applyPause(store.settings.value.standbyScene) }
                 }
@@ -197,7 +201,7 @@ class AmbientService : Service() {
         while (scope.isActive && !stopping) {
             val settings = store.settings.value.forHour(Calendar.getInstance().get(Calendar.HOUR_OF_DAY))
             delay(settings.speed.intervalMs)
-            if (!screenOn || hdmi != null) continue
+            if (!screenOn || hdmi != null || appPause != null) continue
             val now = SystemClock.elapsedRealtime()
             val darkFor = engine.darkFor(now)
             val black = engine.emptyFor(now) > 6_000 && now - startedAt > 6_000
@@ -277,21 +281,53 @@ class AmbientService : Service() {
                 .onFailure { Log.w(TAG, "hdmi check failed", it) }
                 .getOrNull()
             val source = detected?.takeIf { engine.filledFor(now) < 3_000 }
-            if (source == hdmi) continue
-            hdmi = source
-            if (source != null) {
-                Log.i(TAG, "pause: $source")
-                pauseForHdmi(source)
-            } else {
+            if (source != hdmi) {
+                hdmi = source
+                if (source != null) {
+                    Log.i(TAG, "pause: $source")
+                    pauseForHdmi(source)
+                    continue
+                }
                 Log.i(TAG, "resume after HDMI")
                 synchronized(sent) { sent.clear() }
                 AmbientRuntime.update { it.copy(phase = Phase.RUNNING, pauseReason = null, message = null) }
             }
+            if (hdmi == null) watchApp(shell)
         }
     }
 
+    /** An app with a scene of its own on screen: pause on that scene; another app: carry on. */
+    private suspend fun watchApp(shell: ShellCapture) {
+        val rules = store.settings.value.appScenes
+        val app = if (rules.isEmpty()) null else {
+            val dump = withContext(Dispatchers.IO) { shell.query(ForegroundApp.QUERY) } ?: return
+            ForegroundApp.parse(dump)
+        }
+        val scene = app?.let { rules[it] }
+        val key = scene?.let { "$app:${it.name}" }
+        if (key == appPause) return
+        appPause = key
+        if (scene != null && app != null) {
+            protectedPause = false
+            Log.i(TAG, "pause: app $app")
+            AmbientRuntime.update {
+                it.copy(phase = Phase.PAUSED, pauseReason = appLabel(app), message = null, blackScreen = false)
+            }
+            applyPause(scene)
+        } else {
+            Log.i(TAG, "resume after app")
+            synchronized(sent) { sent.clear() }
+            AmbientRuntime.update { it.copy(phase = Phase.RUNNING, pauseReason = null, message = null) }
+        }
+    }
+
+    private fun appLabel(pkg: String): String = runCatching {
+        packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
+    }.getOrDefault(pkg)
+
     private fun pauseForHdmi(source: String) {
         protectedPause = false
+        appPause = null
         AmbientRuntime.update {
             it.copy(
                 phase = Phase.PAUSED, pauseReason = getString(R.string.pause_hdmi, source), blackScreen = false,

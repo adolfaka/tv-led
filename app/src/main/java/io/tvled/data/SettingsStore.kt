@@ -81,6 +81,11 @@ class SettingsStore(context: Context) {
                 },
                 autostart = o.optBoolean("autostart", false),
                 nightMax = o.optInt("nightMax", -1).takeIf { it > 0 },
+                appScenes = o.optJSONObject("apps")?.let { apps ->
+                    apps.keys().asSequence().mapNotNull { pkg ->
+                        PauseScene.entries.firstOrNull { it.name == apps.optString(pkg) }?.let { pkg to it }
+                    }.toMap()
+                }.orEmpty(),
                 nightFrom = o.optInt("nightFrom", 23),
                 nightTo = o.optInt("nightTo", 7),
             ).normalized()
@@ -106,6 +111,7 @@ class SettingsStore(context: Context) {
             .put("protectedScene", s.protectedScene?.name ?: OFF)
             .put("autostart", s.autostart)
             .put("nightMax", s.nightMax ?: -1)
+            .put("apps", JSONObject().also { o -> s.appScenes.forEach { (pkg, scene) -> o.put(pkg, scene.name) } })
             .put("nightFrom", s.nightFrom)
             .put("nightTo", s.nightTo)
         prefs.edit().putString(KEY_SETTINGS, o.toString()).apply()

@@ -12,6 +12,8 @@ Each version's section becomes the notes of its release on GitHub. Write it befo
 - **New colors.** The app and the phone page now use the logo's sky blue and violet.
 - **Gentler with Yandex.** When Yandex asks to slow down or has trouble, the app waits longer before the next
   command (as long as Yandex asks, up to 2 minutes) and says so on the home screen.
+- **A scene for each app.** *Apps* in the settings: pick a scene for an app, and while it's on screen the backlight
+  pauses on it, right away (SmartTube on *Romance*, say). On Yandex TVs.
 - **A sturdier key page.** A malformed request can no longer stop the app, a slow sender can't hold the page, and
   the page can't be shown inside another site.
 
@@ -23,6 +25,8 @@ Each version's section becomes the notes of its release on GitHub. Write it befo
 - **Новые цвета.** Приложение и страница на телефоне теперь в голубых и фиолетовых цветах логотипа.
 - **Бережнее к Яндексу.** Если Яндекс просит подождать или у него сбой, приложение дольше ждёт перед следующей
   командой (сколько просит Яндекс, до 2 минут) и пишет об этом на главном экране.
+- **Сцена для каждого приложения.** «Приложения» в настройках: выберите сцену для приложения, и пока оно на экране,
+  подсветка сразу стоит на паузе с этой сценой (например, SmartTube — «Романтика»). На ТВ Яндекса.
 - **Надёжнее страница для ключа.** Испорченный запрос больше не может остановить приложение, медленный отправитель
   не займёт страницу, а саму страницу нельзя встроить в чужой сайт.
 

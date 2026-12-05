@@ -84,6 +84,16 @@
     <string name="pause_protected">protected video</string>
     <string name="scene_hint_as_stop">%1$s: as in “On stop”</string>
     <string name="scene_hint">%1$s: the light’s “%2$s” scene</string>
+    <string name="apps">Apps</string>
+    <string name="apps_none">As usual everywhere</string>
+    <plurals name="apps_count">
+        <item quantity="one">%1$d app with its own scene</item>
+        <item quantity="other">%1$d apps with their own scene</item>
+    </plurals>
+    <string name="apps_help">◀ ▶ pick a scene for an app: while it\'s on screen the backlight pauses on that scene. Handy for apps whose video can\'t be captured.</string>
+    <string name="apps_loading">Looking for apps…</string>
+    <string name="apps_as_usual">As usual</string>
+    <string name="apps_scene_hint">While this app is on screen</string>
     <string name="autostart">Start with the TV</string>
     <string name="autostart_hint">Once the TV has fully started</string>
 

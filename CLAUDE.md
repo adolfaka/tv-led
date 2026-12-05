@@ -54,6 +54,8 @@ with a version above it, or `adb install` refuses the downgrade.
   adbd (127.0.0.1:5555, the dadb library, its key in `filesDir/adb`) and runs `Grabber` through `app_process` with
   shell rights; it mirrors the screen (hidden `SurfaceControl`, as scrcpy does) at 160×90 and streams RGBA frames.
 - `capture/ScreenCapture`: MediaProjection, for ordinary Android TVs (picked automatically).
+- `capture/ForegroundApp`: the app on screen (`dumpsys activity activities`, `mResumedActivity`), polled with the
+  HDMI check; an app with a scene in *Apps* (`Settings.appScenes`) pauses the backlight on it.
 - `capture/HdmiDetector`: parses `dumpsys tv_input`; the main TIF session on a hardware HDMI port → pause.
 - `keypage/KeyPage` + `Html`: the token from a phone. A QR code → a temporary page on the LAN (random path,
   5 minutes, one accepted key). The page follows the TV's language (English or Russian).

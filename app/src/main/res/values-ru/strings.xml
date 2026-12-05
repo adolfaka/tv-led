@@ -78,6 +78,18 @@
     <string name="pause_protected">защищённое видео</string>
     <string name="scene_hint_as_stop">%1$s — как в «При выключении»</string>
     <string name="scene_hint">%1$s — сцена ленты «%2$s»</string>
+    <string name="apps">Приложения</string>
+    <string name="apps_none">Везде как обычно</string>
+    <plurals name="apps_count">
+        <item quantity="one">%1$d приложение со своей сценой</item>
+        <item quantity="few">%1$d приложения со своей сценой</item>
+        <item quantity="many">%1$d приложений со своей сценой</item>
+        <item quantity="other">%1$d приложения со своей сценой</item>
+    </plurals>
+    <string name="apps_help">◀ ▶ — сцена для приложения: пока оно на экране, подсветка стоит на паузе с этой сценой. Удобно для приложений, видео которых не попадает в захват.</string>
+    <string name="apps_loading">Ищу приложения…</string>
+    <string name="apps_as_usual">Как обычно</string>
+    <string name="apps_scene_hint">Пока это приложение на экране</string>
     <string name="autostart">Запускать при включении ТВ</string>
     <string name="autostart_hint">После полной загрузки телевизора</string>
 

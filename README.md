@@ -134,6 +134,7 @@ Release builds are signed with the debug key unless you add your own: copy
 | On HDMI (PS5) | The scene while an HDMI input is on screen. *Gaming* by default. |
 | When the TV sleeps | The scene while the TV is off. *Night* by default. |
 | On protected video | The scene while an app's video can't be captured (SmartTube, DRM): after 10 s of fully black frames. *Night* by default; *Like dark scenes* means no pause. |
+| Apps | A scene of its own for an app: while it's on screen the backlight pauses on that scene (SmartTube on *Romance*, say). Only on TVs where capture goes through the TV's debugging (Yandex TVs). |
 | Start with the TV | Turns the backlight on after the TV starts (on TVs with a screen capture dialog it needs *Display over other apps*). |
 | Updates | The version, and what the last check found. OK installs a downloaded update, or checks right away. |
 

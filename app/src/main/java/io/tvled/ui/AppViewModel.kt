@@ -11,6 +11,8 @@ import io.tvled.data.Lamp
 import io.tvled.data.Settings
 import io.tvled.data.Zone
 import io.tvled.data.step
+import io.tvled.data.stepOrOff
+import android.content.Intent
 import io.tvled.keypage.KeyPage
 import io.tvled.service.AmbientRuntime
 import io.tvled.service.AmbientService
@@ -156,6 +158,37 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             ticker?.cancel()
         }
         return reply
+    }
+
+    // ---- apps with a scene of their own ----
+
+    /** An app on the TV: its package and its name. */
+    data class TvApp(val pkg: String, val label: String)
+
+    private val _apps = MutableStateFlow<List<TvApp>?>(null)
+    val apps: StateFlow<List<TvApp>?> = _apps.asStateFlow()
+
+    /** The TV's apps (the ones on its home screen), those with a scene first, then by name. */
+    fun loadApps() {
+        val app = getApplication<Application>()
+        viewModelScope.launch(Dispatchers.IO) {
+            val pm = app.packageManager
+            val found = listOf(Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER).flatMap { category ->
+                pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(category), 0)
+            }
+                .map { it.activityInfo.packageName to it.loadLabel(pm).toString() }
+                .filter { it.first != app.packageName }
+                .distinctBy { it.first }
+                .map { TvApp(it.first, it.second) }
+            val rules = settings.value.appScenes
+            _apps.value = found.sortedWith(compareBy({ it.pkg !in rules }, { it.label.lowercase() }))
+        }
+    }
+
+    /** ◀ ▶ on an app: "as usual" and the scenes, in a loop. */
+    fun stepApp(pkg: String, dir: Int) = store.update { s ->
+        val next = s.appScenes[pkg].stepOrOff(dir)
+        s.copy(appScenes = if (next == null) s.appScenes - pkg else s.appScenes + (pkg to next))
     }
 
     // ---- updates ----
