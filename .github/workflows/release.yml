@@ -56,13 +56,17 @@ jobs:
         run: |
           want=$(sed -n 's/.*const val RELEASE_CERT = "\([0-9a-f]\{64\}\)".*/\1/p' app/src/main/java/io/tvled/update/Updates.kt)
           apksigner="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
+          "$apksigner" --version
           certs=$("$apksigner" verify --print-certs TV-LED.apk)
-          got=$(echo "$certs" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          echo "$certs"
+          # Every "… certificate SHA-256 digest: …" line, whatever apksigner's version calls the signer: one key only.
+          got=$(echo "$certs" | sed -n 's/.*certificate SHA-256 digest: \([0-9a-f]\{64\}\).*/\1/p' | sort -u)
           echo "pinned: $want"
           echo "signed: $got"
           test -n "$want" || { echo "RELEASE_CERT not found in Updates.kt"; exit 1; }
+          test -n "$got" || { echo "No signing certificate found in TV-LED.apk"; exit 1; }
+          test "$(echo "$got" | wc -l)" -eq 1 || { echo "TV-LED.apk has more than one signing key"; exit 1; }
           test "$got" = "$want" || { echo "TV-LED.apk is not signed with the release key"; exit 1; }
-          ! echo "$certs" | grep -q '^Signer #2' || { echo "TV-LED.apk has more than one signer"; exit 1; }
       - name: Release notes
         # The version's section of CHANGELOG.md (from "## X.Y.Z" to the next "## "), and the APK's SHA-256.
         run: |
