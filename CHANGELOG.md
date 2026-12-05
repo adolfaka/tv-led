@@ -3,6 +3,21 @@
 Each version's section becomes the notes of its release on GitHub. Write it before you tag the version.
 Раздел каждой версии становится описанием её релиза на GitHub. Пишите его до метки версии.
 
+## 1.0.5
+
+- **A sturdier link to the TV's debugging.** The capture's library (dadb 2.0) no longer mixes up the picture's
+  stream with the checks for HDMI and apps that run beside it, and a stalled connection is noticed and rebuilt
+  quickly instead of hanging.
+- **Up-to-date build tools and libraries**: Android Gradle Plugin 9.5, Kotlin 2.5, Gradle 9.9, tv-material 1.1.
+  Nothing changes in how the app looks or works.
+
+---
+
+- **Надёжнее связь с отладкой телевизора.** Библиотека захвата (dadb 2.0) больше не путает поток картинки с
+  проверками HDMI и приложений, которые идут рядом, а зависшее соединение быстро замечается и пересоздаётся.
+- **Свежие инструменты сборки и библиотеки**: Android Gradle Plugin 9.5, Kotlin 2.5, Gradle 9.9, tv-material 1.1.
+  Внешне и в работе приложения ничего не меняется.
+
 ## 1.0.4
 
 - **Steadier black bars.** The bars of a film are found as before, but now they hold: a dark scene or a flash no
