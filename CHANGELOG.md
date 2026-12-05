@@ -3,6 +3,31 @@
 Each version's section becomes the notes of its release on GitHub. Write it before you tag the version.
 Раздел каждой версии становится описанием её релиза на GitHub. Пишите его до метки версии.
 
+## 1.0.6
+
+- **Subtitles no longer break the scene on protected video.** Apple TV draws subtitles over its protected film,
+  and they reach the capture: each one used to end the pause (a warm white) until the scene came back 10 s later.
+  A dark screen with a little text now still counts as protected video. White titles on black in other video may
+  bring the scene on too, until the picture comes back.
+- **Autostart answers only the TV's own start.** The app's start-up receiver now ignores anything another app
+  might send it.
+- **Nothing goes to backups**, on Android 12 and newer too: no cloud backup, no transfer to another device.
+- **Checked on every build**: Android lint on each change, and a release is published only when its APK is signed
+  with the key installed copies trust.
+
+---
+
+- **Субтитры больше не сбивают сцену на защищённом видео.** Apple TV рисует субтитры поверх защищённого фильма, и
+  они попадают в захват: каждый субтитр снимал паузу (тёплый белый), пока через 10 секунд не возвращалась сцена.
+  Теперь тёмный экран с небольшим текстом по-прежнему считается защищённым видео. Белые титры на чёрном в другом
+  видео тоже могут включить сцену, пока не вернётся картинка.
+- **Автозапуск слушает только включение телевизора.** Приложение больше не реагирует на сигналы запуска от других
+  приложений.
+- **Ничего не попадает в резервные копии**, теперь и на Android 12 и новее: ни облачной копии, ни переноса на
+  другое устройство.
+- **Проверки при каждой сборке**: Android lint на каждое изменение, а релиз публикуется, только если APK подписан
+  ключом, которому доверяют установленные копии.
+
 ## 1.0.5
 
 - **A sturdier link to the TV's debugging.** The capture's library (dadb 2.0) no longer mixes up the picture's
