@@ -50,6 +50,19 @@ jobs:
             "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > keystore.properties
       - run: ./gradlew testDebugUnitTest assembleRelease -PappVersion="$VERSION"
       - run: cp app/build/outputs/apk/release/app-release.apk TV-LED.apk
+      - name: Signing certificate
+        # Installed copies take an update only from Updates.RELEASE_CERT, and Android only over the same key: an APK
+        # signed with anything else (a wrong secret, the debug key) would strand them, so it is never published.
+        run: |
+          want=$(sed -n 's/.*const val RELEASE_CERT = "\([0-9a-f]\{64\}\)".*/\1/p' app/src/main/java/io/tvled/update/Updates.kt)
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
+          certs=$("$apksigner" verify --print-certs TV-LED.apk)
+          got=$(echo "$certs" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          echo "pinned: $want"
+          echo "signed: $got"
+          test -n "$want" || { echo "RELEASE_CERT not found in Updates.kt"; exit 1; }
+          test "$got" = "$want" || { echo "TV-LED.apk is not signed with the release key"; exit 1; }
+          ! echo "$certs" | grep -q '^Signer #2' || { echo "TV-LED.apk has more than one signer"; exit 1; }
       - name: Release notes
         # The version's section of CHANGELOG.md (from "## X.Y.Z" to the next "## "), and the APK's SHA-256.
         run: |

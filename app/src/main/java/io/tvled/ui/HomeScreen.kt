@@ -71,8 +71,9 @@ fun HomeScreen(vm: AppViewModel, navigate: (Screen) -> Unit) {
     val firstRow = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { mainButton.requestFocus() } }
     val update by vm.update.collectAsStateWithLifecycle()
+    val readyToast = stringResource(R.string.update_ready_toast)
     LaunchedEffect(update) {
-        vm.tellUpdateOnce()?.let { Toast.makeText(context, context.getString(R.string.update_ready_toast, it), Toast.LENGTH_LONG).show() }
+        vm.tellUpdateOnce()?.let { Toast.makeText(context, readyToast.format(it), Toast.LENGTH_LONG).show() }
     }
 
     val running = st.phase == Phase.RUNNING || st.phase == Phase.PAUSED || st.phase == Phase.STARTING

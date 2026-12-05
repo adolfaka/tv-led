@@ -101,6 +101,7 @@ fun NavRow(
 }
 
 /** A value row: ◀ ▶ on the remote change the value, OK goes to the next one. */
+@Suppress("ModifierParameter") // hint is passed positionally everywhere, so it stays before modifier
 @Composable
 fun ValueRow(
     title: String,

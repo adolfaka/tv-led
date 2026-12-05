@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android lint for CI (./gradlew lintDebug): any warning fails the check, so only real problems stay on. -->
+<lint>
+    <!-- New versions of libraries and Android are Dependabot's to propose, not a failure of the code. -->
+    <issue id="GradleDependency" severity="ignore" />
+    <issue id="NewerVersionAvailable" severity="ignore" />
+    <issue id="AndroidGradlePluginVersion" severity="ignore" />
+    <issue id="OldTargetApi" severity="ignore" />
+    <!-- A library's own lint checks built for another lint version: not about our code. -->
+    <issue id="ObsoleteLintCustomCheck" severity="ignore" />
+    <!-- The TV banner is drawn by tools/make_icons.py: a large vector on purpose (the name's letters as paths). -->
+    <issue id="VectorRaster">
+        <ignore path="src/main/res/drawable/banner.xml" />
+        <ignore path="src/main/res/drawable-ru/banner.xml" />
+    </issue>
+    <issue id="VectorPath">
+        <ignore path="src/main/res/drawable/banner.xml" />
+        <ignore path="src/main/res/drawable-ru/banner.xml" />
+    </issue>
+</lint>

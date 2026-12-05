@@ -98,7 +98,7 @@ You need JDK 17 and the Android SDK (platform 35). On a Mac:
 brew install --cask temurin@17 android-commandlinetools android-platform-tools
 sdkmanager "platforms;android-35" "build-tools;35.0.0"
 git clone https://github.com/adolfaka/tv-led && cd tv-led
-./gradlew testDebugUnitTest assembleRelease
+./gradlew lintDebug testDebugUnitTest assembleRelease
 adb connect 192.168.1.50:5555
 adb install -r app/build/outputs/apk/release/app-release.apk
 ```

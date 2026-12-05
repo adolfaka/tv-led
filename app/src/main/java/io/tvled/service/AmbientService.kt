@@ -1,8 +1,5 @@
 package io.tvled.service
 
-import io.tvled.data.forHour
-import io.tvled.capture.ForegroundApp
-import java.util.Calendar
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -21,14 +18,17 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import io.tvled.App
 import io.tvled.R
+import io.tvled.capture.ForegroundApp
 import io.tvled.capture.HdmiDetector
 import io.tvled.capture.ScreenCapture
 import io.tvled.capture.ShellCapture
 import io.tvled.data.PauseScene
 import io.tvled.data.Settings
 import io.tvled.data.StopAction
+import io.tvled.data.forHour
 import io.tvled.engine.ColorEngine
 import io.tvled.engine.ColorMath
 import io.tvled.engine.LightValue
@@ -37,6 +37,8 @@ import io.tvled.yandex.Hsv
 import io.tvled.yandex.LampCommand
 import io.tvled.yandex.Light
 import io.tvled.yandex.YandexIot
+import java.io.IOException
+import java.util.Calendar
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -47,7 +49,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import java.io.IOException
 
 /**
  * Keeps the screen capture going and sends colors to Yandex. A foreground service (mediaProjection or
@@ -491,7 +492,7 @@ class AmbientService : Service() {
         fun wasRunning(context: Context) = prefs(context).getBoolean(KEY_WAS_RUNNING, false)
 
         private fun setWasRunning(context: Context, on: Boolean) =
-            prefs(context).edit().putBoolean(KEY_WAS_RUNNING, on).apply()
+            prefs(context).edit { putBoolean(KEY_WAS_RUNNING, on) }
 
         private fun prefs(context: Context) = context.getSharedPreferences("runtime", Context.MODE_PRIVATE)
         private const val KEY_WAS_RUNNING = "wasRunning"

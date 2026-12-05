@@ -15,12 +15,13 @@ TV before you do it, and let them do the taps on the TV.
   does that on the TV.
 - Don't change the TV's settings (picture, sound, network, language, inputs).
 - Keep `README.ru.md` in step with `README.md`.
-- Before you push, run `./gradlew testDebugUnitTest assembleRelease` (the same as `.github/workflows/check.yml`).
+- Before you push, run `./gradlew lintDebug testDebugUnitTest assembleRelease` (the same as
+  `.github/workflows/check.yml`). Lint fails on any warning; what it skips and why is in `app/lint.xml`.
 
 ## Build and install
 
 ```bash
-./gradlew testDebugUnitTest assembleRelease        # JDK 17; R8 on
+./gradlew lintDebug testDebugUnitTest assembleRelease        # JDK 17; R8 on
 adb connect <TV IP>:5555
 adb install -r app/build/outputs/apk/release/app-release.apk
 ```

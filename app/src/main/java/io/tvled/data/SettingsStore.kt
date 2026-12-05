@@ -5,17 +5,18 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import android.util.Log
+import androidx.core.content.edit
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import org.json.JSONArray
 import org.json.JSONObject
-import java.security.KeyStore
-import javax.crypto.Cipher
-import javax.crypto.KeyGenerator
-import javax.crypto.SecretKey
-import javax.crypto.spec.GCMParameterSpec
 
 /** Settings in SharedPreferences; the token is stored encrypted with a key from the Android Keystore. */
 class SettingsStore(context: Context) {
@@ -36,9 +37,9 @@ class SettingsStore(context: Context) {
     fun token(): String? = prefs.getString(KEY_TOKEN, null)?.let(TokenCipher::decrypt)
 
     fun setToken(token: String?) {
-        prefs.edit().apply {
+        prefs.edit {
             if (token == null) remove(KEY_TOKEN) else putString(KEY_TOKEN, TokenCipher.encrypt(token))
-        }.apply()
+        }
         _hasToken.value = token != null
     }
 
@@ -117,7 +118,7 @@ class SettingsStore(context: Context) {
             .put("apps", JSONObject().also { o -> s.appScenes.forEach { (pkg, scene) -> o.put(pkg, scene.name) } })
             .put("nightFrom", s.nightFrom)
             .put("nightTo", s.nightTo)
-        prefs.edit().putString(KEY_SETTINGS, o.toString()).apply()
+        prefs.edit { putString(KEY_SETTINGS, o.toString()) }
     }
 
     private inline fun <reified E : Enum<E>> enumOr(name: String?, fallback: E): E =

@@ -1,18 +1,19 @@
 package io.tvled.ui
 
 import android.app.Application
+import android.content.Intent
 import android.os.SystemClock
+import androidx.annotation.StringRes
+import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.tvled.App
 import io.tvled.R
-import androidx.annotation.StringRes
 import io.tvled.data.Lamp
 import io.tvled.data.Settings
 import io.tvled.data.Zone
 import io.tvled.data.step
 import io.tvled.data.stepOrOff
-import android.content.Intent
 import io.tvled.keypage.KeyPage
 import io.tvled.service.AmbientRuntime
 import io.tvled.service.AmbientService
@@ -22,6 +23,7 @@ import io.tvled.update.Updates
 import io.tvled.yandex.Light
 import io.tvled.yandex.TokenText
 import io.tvled.yandex.YandexIot
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -32,7 +34,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.IOException
 
 enum class KeyPhase { WAITING, CHECKING, ACCEPTED, EXPIRED, NO_NETWORK }
 
@@ -211,7 +212,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (!Updates.ready(app, s)) return null
         val prefs = app.getSharedPreferences("update", 0)
         if (prefs.getString("told", null) == s.version) return null
-        prefs.edit().putString("told", s.version).apply()
+        prefs.edit { putString("told", s.version) }
         return s.version
     }
 

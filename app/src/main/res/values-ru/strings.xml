@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Подсветка ТВ</string>
 
     <string name="zone_all">Весь экран</string>
@@ -143,7 +143,7 @@
     <string name="key_no_network">Нет сети</string>
     <string name="key_expired">Код устарел</string>
     <string name="key_no_camera">Нет камеры? Откройте на телефоне в той же сети:</string>
-    <string name="key_time_left">Страница работает ещё %1$d:%2$02d</string>
+    <string name="key_time_left" tools:ignore="PluralsCandidate">Страница работает ещё %1$d:%2$02d</string>
     <string name="key_have_one">Ключ уже добавлен. Новый ключ заменит его.</string>
     <string name="key_intro">Подсветка управляет светильниками через умный дом Яндекса. Для этого нужен OAuth-токен с правами на умный дом.</string>
     <string name="key_step1">Отсканируйте QR-код камерой телефона.</string>

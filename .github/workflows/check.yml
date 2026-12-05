@@ -1,5 +1,6 @@
-# Runs the unit tests and builds the release APK on every pull request and push to main: the same command
-# contributors run before pushing, so a PR shows whether it still builds before anyone tries it on a TV.
+# Runs Android lint and the unit tests and builds the release APK on every pull request and push to main: the
+# same command contributors run before pushing, so a PR shows whether it still builds before anyone tries it on a
+# TV. Lint fails on any warning; what it skips and why is in app/lint.xml.
 name: Check
 
 on:
@@ -27,8 +28,15 @@ jobs:
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v6
       # No keystore.properties here, so the APK is signed with a throwaway debug key: no secrets needed.
-      - run: ./gradlew testDebugUnitTest assembleRelease
+      - run: ./gradlew lintDebug testDebugUnitTest assembleRelease
       - uses: actions/upload-artifact@v7
         with:
           name: TV-LED-apk
           path: app/build/outputs/apk/release/app-release.apk
+      - name: Lint report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lint-report
+          path: app/build/reports/lint-results-debug.html
+          if-no-files-found: ignore

@@ -77,7 +77,7 @@ def launcher():
 '''
     write(RES / "drawable/ic_launcher_background.xml", background)
     write(RES / "drawable/ic_launcher_foreground.xml", foreground)
-    write(RES / "mipmap-anydpi-v26/ic_launcher.xml", adaptive)
+    write(RES / "mipmap-anydpi/ic_launcher.xml", adaptive)
 
 
 def text_path(text, font_file, size, max_width, cx, baseline):

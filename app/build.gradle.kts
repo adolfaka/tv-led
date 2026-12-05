@@ -49,6 +49,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true }
+    lint {
+        // CI runs lintDebug: an error or a warning fails it. What's switched off and why: app/lint.xml.
+        warningsAsErrors = true
+        abortOnError = true
+    }
     packaging {
         resources.excludes += setOf("META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/AL2.0", "META-INF/LGPL2.1")
     }
