@@ -75,6 +75,8 @@ with a version above it, or `adb install` refuses the downgrade.
 - New frames only come when the picture changes: "dark" and "empty" are judged by the content of the last
   frame, not by the time since the last frame (otherwise a still screen looks dark).
 - An HDMI input and DRM-protected video (and SmartTube's) never reach the capture: the frames are fully black.
+- Subtitles over protected video do reach it (Apple TV draws them in a layer of its own): black with a little
+  text off the sides still counts as empty (`FrameAnalyzer.empty`), or each subtitle would end the pause.
 - The Yandex LED strip's scenes: candle, christmas, fairy, gaming, miracle, night, northern, party, reading,
   romance, snake. It refuses `sunset` (HTTP 400). Each light's list goes to the log at start: `lamp …: scenes=[…]`.
 - Yandex reports a scene as an object `{"id":"gaming"}` and accepts it as a string `"gaming"`.

@@ -68,6 +68,28 @@ class ColorEngineTest {
         }
     }
 
+    @Test fun subtitlesOverProtectedVideoStillCountAsEmpty() {
+        // Apple TV: the film itself is black in the capture, its subtitles (a layer of their own) are not.
+        for (bg in listOf(0x000000, 0x060606)) {
+            val e = ColorEngine()
+            e.onFrame(frame(160, 90) { x, y ->
+                when {
+                    y in 76..78 && x in 40..120 && x % 3 != 0 -> 0xF0F0F0 // the letters
+                    y in 75..79 && x in 39..121 -> 0x404040                // their soft edge after downscaling
+                    else -> bg
+                }
+            }, 300, now = 1_000)
+            assertEquals("bg ${Integer.toHexString(bg)}", 9_000L, e.emptyFor(10_000))
+        }
+    }
+
+    @Test fun aBigBrightAreaOnBlackIsNotEmpty() {
+        // Big titles or a lit window in a dark scene: more than subtitles cover.
+        val e = ColorEngine()
+        e.onFrame(frame(160, 90) { x, y -> if (x in 40..120 && y in 30..60) 0xE0E0E0 else 0x000000 }, 300, now = 1_000)
+        assertEquals(0L, e.emptyFor(10_000))
+    }
+
     @Test fun darkFrameWithAFewLitPixelsIsNotEmpty() {
         // A player's thin progress bar over the black video: there is something on screen.
         val e = ColorEngine()

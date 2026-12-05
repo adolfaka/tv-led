@@ -124,24 +124,30 @@ object FrameAnalyzer {
     }
 
     /**
-     * Whether the frame is empty: one flat dark tone, no detail at all. That's how video protected from capture
-     * looks: a Yandex TV gives an even (6, 6, 6) for SmartTube's video, and the mirror may round it a little
-     * higher. A dark film scene always has some detail or noise, so it isn't flat.
+     * Whether the frame is empty: one flat dark tone, no detail at all, except maybe a little text. That's how video
+     * protected from capture looks: a Yandex TV gives an even (6, 6, 6) for SmartTube's video, and the mirror may
+     * round it a little higher. Players draw subtitles in a layer of their own, over the protected video, and that
+     * layer is captured (Apple TV): a few marks off the sides, on the flat tone, still count as empty. A dark film
+     * scene always has noise or detail reaching the edges, and a player's bar spans the screen, so neither is empty.
      */
     fun empty(f: Frame): Boolean {
         var lo = 255
-        var hi = 0
+        for (y in 0 until f.height) for (x in 0 until f.width) lo = min(lo, maxChannel(f, x, y))
+        if (lo > EMPTY_MAX) return false
+        val side = f.width * EMPTY_SIDE_PCT / 100
+        val most = f.width * f.height * EMPTY_TEXT_PCT / 100
+        var marks = 0
         for (y in 0 until f.height) for (x in 0 until f.width) {
-            val m = maxChannel(f, x, y)
-            if (m < lo) lo = m
-            if (m > hi) hi = m
-            if (hi > EMPTY_MAX || hi - lo > EMPTY_SPREAD) return false
+            if (maxChannel(f, x, y) <= lo + EMPTY_SPREAD) continue
+            if (x < side || x >= f.width - side || ++marks > most) return false
         }
         return true
     }
 
-    private const val EMPTY_MAX = 16     // no channel brighter than this
-    private const val EMPTY_SPREAD = 2   // and the darkest and brightest pixels this close
+    private const val EMPTY_MAX = 16     // the flat tone is no brighter than this
+    private const val EMPTY_SPREAD = 2   // and every pixel of it within this of the darkest
+    private const val EMPTY_TEXT_PCT = 6 // what stands out of it (subtitles) covers at most this much of the frame
+    private const val EMPTY_SIDE_PCT = 8 // and stays off this much of each side
 
     private fun maxChannel(f: Frame, x: Int, y: Int): Int {
         val i = y * f.rowStride + x * f.pixelStride
