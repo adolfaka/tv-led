@@ -1,16 +1,25 @@
-name: An idea
-description: Something TV LED could do better.
+name: An idea · Идея
+description: Something TV LED could do better. Что TV LED мог бы делать лучше.
+labels: [enhancement]
 body:
   - type: markdown
     attributes:
-      value: Write in English or Russian. Можно писать по-русски.
+      value: |
+        Write in English or Russian. Можно писать по-русски.
+        TV LED works with Yandex Smart Home lights through Yandex's cloud: see *What it can't do* in the README first.
+        Сначала загляните в раздел README «Чего оно не умеет».
   - type: textarea
     id: idea
     attributes:
-      label: What would you like it to do?
+      label: What would you like it to do? · Что оно должно делать?
     validations:
       required: true
   - type: textarea
     id: why
     attributes:
-      label: Why, or when would you use it?
+      label: Why, or when would you use it? · Зачем, или когда это пригодится?
+  - type: input
+    id: setup
+    attributes:
+      label: Your TV and lights · Ваш ТВ и светильники
+      placeholder: Yandex TV YNDX-00092, Yandex LED strip

@@ -1,1 +1,8 @@
 blank_issues_enabled: true
+contact_links:
+  - name: Troubleshooting · Если что-то не так
+    url: https://github.com/adolfaka/tv-led#troubleshooting
+    about: The common problems and what to do. Частые проблемы и что делать (в README.ru.md — «Если что-то не так»).
+  - name: The latest version · Последняя версия
+    url: https://github.com/adolfaka/tv-led/releases/latest
+    about: Maybe it's already fixed. Возможно, это уже исправлено.

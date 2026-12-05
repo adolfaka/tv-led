@@ -1,13 +1,27 @@
-name: Something doesn't work on my TV
-description: A problem with TV LED on your TV or with your lights.
+name: Something doesn't work · Что-то не работает
+description: A problem with TV LED on your TV or with your lights. Проблема с TV LED на телевизоре или со светильниками.
+labels: [bug]
 body:
   - type: markdown
     attributes:
-      value: Write in English or Russian. Можно писать по-русски.
+      value: |
+        Write in English or Russian. Можно писать по-русски.
+
+        **Never paste your Yandex key (token)** or anything that looks like `y0_…`, here or in a log: anyone could
+        control your home with it. If it slipped in, revoke it at https://oauth.yandex.ru and add a new one.
+        **Не вставляйте сюда ключ Яндекса (токен)** и ничего похожего на `y0_…`, ни в текст, ни в журнал.
+  - type: input
+    id: version
+    attributes:
+      label: TV LED version · Версия TV LED
+      description: "Settings → About → Updates shows it. В настройках: «О приложении» → «Обновления»."
+      placeholder: "1.0.6"
+    validations:
+      required: true
   - type: input
     id: model
     attributes:
-      label: TV brand and model
+      label: TV brand and model · Марка и модель ТВ
       description: The TV's Settings → Device Preferences → About, or `adb shell getprop ro.product.model`.
       placeholder: Yandex TV YNDX-00092
     validations:
@@ -15,23 +29,53 @@ body:
   - type: input
     id: android
     attributes:
-      label: Android version
+      label: Android version · Версия Android
       placeholder: "11"
   - type: input
     id: light
     attributes:
-      label: Your light(s)
-      description: The strip or bulb in Yandex Smart Home.
-      placeholder: Yandex LED strip
+      label: Your light(s) · Светильники
+      description: The strip or bulb in Yandex Smart Home, and how many. Лента или лампа в «Доме с Алисой», сколько их.
+      placeholder: Yandex LED strip, 1
+  - type: dropdown
+    id: when
+    attributes:
+      label: When does it happen? · Когда это происходит?
+      multiple: true
+      options:
+        - On start, or it doesn't start · При запуске, или не запускается
+        - The colors on an ordinary picture · Цвета на обычной картинке
+        - A film with black bars or subtitles · Фильм с чёрными полосами или субтитрами
+        - Protected video (Apple TV, SmartTube, Netflix…) · Защищённое видео
+        - An HDMI input (a console, a set-top box) · Вход HDMI (приставка)
+        - An app with its own scene (Apps) · Приложение со своей сценой («Приложения»)
+        - When the TV sleeps or wakes · Когда ТВ засыпает или просыпается
+        - Updates · Обновления
+        - The Yandex key or the phone page · Ключ Яндекса или страница на телефоне
+        - Something else · Другое
   - type: textarea
     id: what
     attributes:
-      label: What happened, and what did you expect?
+      label: What happened, and what did you expect? · Что произошло и что вы ожидали?
+      description: |
+        What was on screen (the app, the video), what the lights did, how often.
+        Что было на экране (приложение, видео), что делали светильники, как часто.
+      placeholder: |
+        In Apple TV, with subtitles on, the strip switches between pink and white every few seconds.
+        I expected it to stay on Romance.
     validations:
       required: true
   - type: textarea
+    id: settings
+    attributes:
+      label: Settings that may matter · Настройки, которые могут быть важны
+      description: Speed, Dark scenes, the scenes for HDMI, sleep, protected video, Apps… Скорость, тёмные сцены, сцены.
+  - type: textarea
     id: log
     attributes:
-      label: The log, if you can get it
-      description: "`adb logcat -d | grep -E \"Ambient |AmbientService|ShellCapture\"`. Remove your token if it shows up."
+      label: The log, if you can get it · Журнал, если получится
+      description: |
+        `adb logcat -d | grep -E "Ambient |AmbientService|ShellCapture|Updates"`. Some TVs (Yandex's) keep apps
+        out of the log: then skip this. Remove your token and lamp ids if they show up.
+        На некоторых ТВ (у Яндекса) журнал приложений пуст: тогда пропустите. Уберите токен и id светильников.
       render: text
