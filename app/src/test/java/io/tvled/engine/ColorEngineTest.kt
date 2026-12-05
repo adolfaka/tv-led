@@ -59,6 +59,22 @@ class ColorEngineTest {
         assertEquals(5_000L, e.emptyFor(15_000))
     }
 
+    @Test fun flatDarkFrameIsProtectedVideo() {
+        // SmartTube's video on a Yandex TV: an even (6, 6, 6); the mirror may give 7 or 8.
+        for (tone in listOf(0x000000, 0x060606, 0x080808, 0x070807)) {
+            val e = ColorEngine()
+            e.onFrame(frame(160, 90) { _, _ -> tone }, 0.3f, now = 1_000)
+            assertEquals("tone ${Integer.toHexString(tone)}", 9_000L, e.emptyFor(10_000))
+        }
+    }
+
+    @Test fun darkFrameWithAFewLitPixelsIsNotEmpty() {
+        // A player's thin progress bar over the black video: there is something on screen.
+        val e = ColorEngine()
+        e.onFrame(frame(160, 90) { _, y -> if (y == 80) 0x303030 else 0x060606 }, 0.3f, now = 1_000)
+        assertEquals(0L, e.emptyFor(10_000))
+    }
+
     @Test fun grayFrameGivesWarmWhite() {
         val f = frame(40, 20) { _, _ -> 0x707070 }
         val light = ColorMath.toLight(FrameAnalyzer.sample(f, Box(0, 0, 40, 20)), Settings())

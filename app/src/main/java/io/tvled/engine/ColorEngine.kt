@@ -109,15 +109,25 @@ object FrameAnalyzer {
         return ZoneColor((rs / ws / 255).toFloat(), (gs / ws / 255).toFloat(), (bs / ws / 255).toFloat(), level)
     }
 
-    /** The brightest channel in the frame: 0..6 means an empty frame (that's how protected video looks). */
-    fun peak(f: Frame): Int {
-        var p = 0
+    /**
+     * Whether the frame is empty: one flat dark tone, no detail at all. That's how video protected from capture
+     * looks: a Yandex TV gives an even (6, 6, 6) for SmartTube's video, and the mirror may round it a little
+     * higher. A dark film scene always has some detail or noise, so it isn't flat.
+     */
+    fun empty(f: Frame): Boolean {
+        var lo = 255
+        var hi = 0
         for (y in 0 until f.height) for (x in 0 until f.width) {
             val m = maxChannel(f, x, y)
-            if (m > p) { p = m; if (p > 6) return p }
+            if (m < lo) lo = m
+            if (m > hi) hi = m
+            if (hi > EMPTY_MAX || hi - lo > EMPTY_SPREAD) return false
         }
-        return p
+        return true
     }
+
+    private const val EMPTY_MAX = 16     // no channel brighter than this
+    private const val EMPTY_SPREAD = 2   // and the darkest and brightest pixels this close
 
     private fun maxChannel(f: Frame, x: Int, y: Int): Int {
         val i = y * f.rowStride + x * f.pixelStride
@@ -189,7 +199,7 @@ class ColorEngine {
         val samples = Zone.entries.associateWith { FrameAnalyzer.sample(f, FrameAnalyzer.zoneBox(content, it)) }
         val dark = (samples[Zone.ALL]?.level ?: 0f) <= 0.02f
         darkSince = if (!dark) 0L else if (darkSince == 0L) now else darkSince
-        val empty = dark && FrameAnalyzer.peak(f) <= 6
+        val empty = FrameAnalyzer.empty(f) // flat on its own: an even (6, 6, 6) is just above "dark"
         emptySince = if (!empty) 0L else if (emptySince == 0L) now else emptySince
         filledSince = if (empty) 0L else if (filledSince == 0L) now else filledSince
         synchronized(lock) {
