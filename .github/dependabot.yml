@@ -1,0 +1,19 @@
+# Weekly pull requests with newer libraries (Gradle) and build actions (GitHub Actions).
+# Each one runs the Check workflow; merge it only when that passes.
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: "/"
+    schedule:
+      interval: weekly
+    groups:
+      # Minor and patch updates together in one pull request; major ones each on their own.
+      libraries:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
