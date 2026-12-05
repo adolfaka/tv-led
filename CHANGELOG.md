@@ -3,6 +3,19 @@
 Each version's section becomes the notes of its release on GitHub. Write it before you tag the version.
 Раздел каждой версии становится описанием её релиза на GitHub. Пишите его до метки версии.
 
+## 1.0.7
+
+- **A light removed and added again in Yandex works again.** It comes back with a new id, and the old one used to
+  stay chosen: hidden from *Lights*, it couldn't be unchosen, and Yandex refused every command sent with it. The
+  app now drops chosen lights that Yandex no longer has, on *Lights* and when the backlight starts.
+
+---
+
+- **Светильник, удалённый и заново добавленный в Яндекс, снова работает.** Он возвращается с новым id, а прежний
+  оставался выбранным: на экране «Светильники» его не было видно, снять выбор было нельзя, и Яндекс отклонял все
+  команды вместе с ним. Теперь приложение убирает из выбора светильники, которых больше нет в Яндексе, на экране
+  «Светильники» и при запуске подсветки.
+
 ## 1.0.6
 
 - **Subtitles no longer break the scene on protected video.** Apple TV draws subtitles over its protected film,

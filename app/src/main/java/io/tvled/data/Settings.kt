@@ -64,6 +64,14 @@ enum class DarkMode(@StringRes val title: Int, @StringRes val hint: Int, val gam
 
 data class Lamp(val id: String, val name: String, val zone: Zone = Zone.ALL)
 
+/**
+ * The chosen lights as Yandex has them now ([found]: id → name): current names, and none that were
+ * deleted there. A light removed and added again comes back with a new id, and the old one would
+ * otherwise stay chosen, hidden from the list and failing every command sent with it.
+ */
+fun Settings.withLights(found: Map<String, String>): Settings =
+    copy(lamps = lamps.mapNotNull { l -> found[l.id]?.let { l.copy(name = it) } })
+
 data class Settings(
     val lamps: List<Lamp> = emptyList(),
     val minBrightness: Int = 5,

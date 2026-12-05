@@ -14,6 +14,7 @@ import io.tvled.data.Settings
 import io.tvled.data.Zone
 import io.tvled.data.step
 import io.tvled.data.stepOrOff
+import io.tvled.data.withLights
 import io.tvled.keypage.KeyPage
 import io.tvled.service.AmbientRuntime
 import io.tvled.service.AmbientService
@@ -224,10 +225,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             _lamps.value = try {
                 val lights = withContext(Dispatchers.IO) { YandexIot(token).lights() }
-                // Pick up the current names of the chosen lights.
-                store.update { s ->
-                    s.copy(lamps = s.lamps.map { l -> lights.firstOrNull { it.id == l.id }?.let { l.copy(name = it.name) } ?: l })
-                }
+                // Pick up the current names of the chosen lights, and drop those deleted in Yandex.
+                store.update { it.withLights(lights.associate { l -> l.id to l.name }) }
                 LampsUi.Loaded(lights)
             } catch (e: YandexIot.HttpError) {
                 LampsUi.Failed(if (e.unauthorized) str(R.string.msg_key_rejected) else str(R.string.key_yandex_error, e.message.orEmpty()))

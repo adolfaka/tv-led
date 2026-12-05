@@ -29,6 +29,7 @@ import io.tvled.data.PauseScene
 import io.tvled.data.Settings
 import io.tvled.data.StopAction
 import io.tvled.data.forHour
+import io.tvled.data.withLights
 import io.tvled.engine.ColorEngine
 import io.tvled.engine.ColorMath
 import io.tvled.engine.LightValue
@@ -183,10 +184,13 @@ class AmbientService : Service() {
         val client = api ?: return
         val startedAt = SystemClock.elapsedRealtime()
         // Remember how the lights were before, to restore them later.
-        val ids = store.settings.value.lamps.map { it.id }.toSet()
         original = try {
-            withContext(Dispatchers.IO) { client.lights() }.filter { it.id in ids }
-                .onEach { Log.i(TAG, "lamp ${it.name}: scenes=${it.scenes}") }
+            val all = withContext(Dispatchers.IO) { client.lights() }
+            // Lights deleted in Yandex (or removed and added again, with a new id) leave the choice.
+            store.update { it.withLights(all.associate { l -> l.id to l.name }) }
+            val ids = store.settings.value.lamps.map { it.id }.toSet()
+            if (ids.isEmpty()) return shutdown(getString(R.string.msg_pick_lights))
+            all.filter { it.id in ids }.onEach { Log.i(TAG, "lamp ${it.name}: scenes=${it.scenes}") }
         } catch (e: YandexIot.HttpError) {
             if (e.unauthorized) return shutdown(getString(R.string.msg_key_rejected))
             emptyList()
