@@ -56,6 +56,12 @@
     <string name="dark_scenes">Тёмные сцены</string>
     <string name="max_brightness">Яркость: максимум</string>
     <string name="max_brightness_hint">Самые светлые сцены</string>
+    <string name="night_brightness">Ночная яркость</string>
+    <string name="night_off">Выкл.</string>
+    <string name="night_off_hint">Яркость одинаковая весь день</string>
+    <string name="night_hint">Не ярче %1$d%% с %2$02d:00 до %3$02d:00</string>
+    <string name="night_from">Ночь: с</string>
+    <string name="night_to">Ночь: до</string>
     <string name="saturation">Насыщенность</string>
     <string name="saturation_hint">Выше — цвета ярче и сочнее</string>
     <string name="speed">Реакция</string>
@@ -111,6 +117,7 @@
     <string name="msg_no_debugging">Нет доступа к отладке ТВ: %1$s. Пробую снова…</string>
     <string name="msg_key_rejected">Яндекс отклонил ключ — добавьте новый</string>
     <string name="msg_yandex_error">Яндекс: %1$s</string>
+    <string name="msg_yandex_busy">Яндекс просит подождать: продолжу через %1$d с</string>
     <string name="msg_no_connection">Нет связи с Яндексом</string>
     <string name="notification_channel">Подсветка</string>
     <string name="notification_title">Подсветка работает</string>

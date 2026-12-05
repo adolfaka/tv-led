@@ -37,6 +37,7 @@ No extra hardware, no root. Open source. Built with Claude Code.
 - **Starts with the TV**, if you like, and shows a live preview of the colors it sends.
 - **Updates itself.** Once a week the APK from the releases looks for a newer release and downloads it; the home
   screen then says so once, and *Updates* (the last row) installs it through Android's installer, which asks first.
+  After an update the backlight turns itself back on if it was on.
 - **English and Russian**, following the TV's language.
 
 ## Screenshots
@@ -126,6 +127,7 @@ Release builds are signed with the debug key unless you add your own: copy
 |---|---|
 | Brightness: minimum / maximum | The range the lights use, from the darkest to the brightest scene. |
 | Dark scenes | *Dim*, *Soften* or *Turn off* on a black screen. |
+| Night brightness | At night the lights are no brighter than 70, 50, 30 or 15%. *Night: from* / *until* set the hours (23:00 to 7:00 by default). *Off* by default. |
 | Saturation | ×0.8 to ×2.0: higher makes colors richer. |
 | Reaction | *Fast* (about 0.5 s), *Normal* (0.8 s) or *Smooth* (1.5 s, the softest transitions). |
 | On stop | *Restore* the lights, *Turn off* or *Keep last color*. |
@@ -147,7 +149,7 @@ also checks right away. The download must come from this repository's releases, 
 lists, be newer, and be signed with the project's key. A build you made yourself checks only when you press
 *Updates*, and only says when a new version is out: build it again to update.
 
-Installing an update restarts the app: turn the backlight on again (or let *Start with the TV* do it next time).
+Installing an update restarts the app; if the backlight was on, it turns itself back on.
 
 ## What it can't do
 

@@ -59,6 +59,7 @@ import android.widget.Toast
 private val MIN_OPTIONS = listOf(1, 3, 5, 10, 15, 20, 30, 40, 50)
 private val MAX_OPTIONS = listOf(20, 30, 40, 50, 60, 70, 80, 90, 100)
 private val SAT_OPTIONS = (8..20).map { it * 10 }
+private val NIGHT_OPTIONS = listOf(null, 70, 50, 30, 15)
 
 @Composable
 fun HomeScreen(vm: AppViewModel, navigate: (Screen) -> Unit) {
@@ -149,6 +150,22 @@ fun HomeScreen(vm: AppViewModel, navigate: (Screen) -> Unit) {
             }
             ValueRow(stringResource(R.string.max_brightness), "${s.maxBrightness}%", stringResource(R.string.max_brightness_hint)) { d ->
                 vm.update { it.copy(maxBrightness = stepIn(MAX_OPTIONS, it.maxBrightness, d)) }
+            }
+            ValueRow(
+                stringResource(R.string.night_brightness),
+                s.nightMax?.let { "$it%" } ?: stringResource(R.string.night_off),
+                s.nightMax?.let { stringResource(R.string.night_hint, it, s.nightFrom, s.nightTo) }
+                    ?: stringResource(R.string.night_off_hint),
+            ) { d ->
+                vm.update { it.copy(nightMax = NIGHT_OPTIONS[(NIGHT_OPTIONS.indexOf(it.nightMax) + d).mod(NIGHT_OPTIONS.size)]) }
+            }
+            if (s.nightMax != null) {
+                ValueRow(stringResource(R.string.night_from), "%02d:00".format(s.nightFrom)) { d ->
+                    vm.update { it.copy(nightFrom = (it.nightFrom + d).mod(24)) }
+                }
+                ValueRow(stringResource(R.string.night_to), "%02d:00".format(s.nightTo)) { d ->
+                    vm.update { it.copy(nightTo = (it.nightTo + d).mod(24)) }
+                }
             }
             ValueRow(stringResource(R.string.saturation), "×%.1f".format(s.saturation / 100f), stringResource(R.string.saturation_hint)) { d ->
                 vm.update { it.copy(saturation = stepIn(SAT_OPTIONS, it.saturation, d)) }

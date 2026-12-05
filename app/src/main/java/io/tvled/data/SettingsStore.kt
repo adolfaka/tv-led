@@ -48,6 +48,9 @@ class SettingsStore(context: Context) {
             minBrightness = min,
             maxBrightness = maxBrightness.coerceIn(min, 100),
             saturation = saturation.coerceIn(50, 250),
+            nightMax = nightMax?.coerceIn(1, 100),
+            nightFrom = nightFrom.mod(24),
+            nightTo = nightTo.mod(24),
         )
     }
 
@@ -77,6 +80,9 @@ class SettingsStore(context: Context) {
                     if (it == OFF) null else enumOr(it, PauseScene.NIGHT)
                 },
                 autostart = o.optBoolean("autostart", false),
+                nightMax = o.optInt("nightMax", -1).takeIf { it > 0 },
+                nightFrom = o.optInt("nightFrom", 23),
+                nightTo = o.optInt("nightTo", 7),
             ).normalized()
         }.getOrElse {
             Log.w(TAG, "settings unreadable, using defaults", it)
@@ -99,6 +105,9 @@ class SettingsStore(context: Context) {
             .put("standbyScene", s.standbyScene.name)
             .put("protectedScene", s.protectedScene?.name ?: OFF)
             .put("autostart", s.autostart)
+            .put("nightMax", s.nightMax ?: -1)
+            .put("nightFrom", s.nightFrom)
+            .put("nightTo", s.nightTo)
         prefs.edit().putString(KEY_SETTINGS, o.toString()).apply()
     }
 

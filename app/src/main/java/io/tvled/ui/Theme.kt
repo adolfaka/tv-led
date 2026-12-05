@@ -18,16 +18,19 @@ val Panel = Color(0xFF15171E)
 val Line = Color(0xFF262A34)
 val Fg = Color(0xFFECEEF3)
 val Muted = Color(0xFF9AA0AD)
-val Accent = Color(0xFFFF9B42)
+// The logo's "Ice" colors: sky blue, violet, lavender.
+val Accent = Color(0xFF7DD3FC)
+val Violet = Color(0xFF8B5CF6)
+val Lavender = Color(0xFFC4B5FD)
 val Good = Color(0xFF4CD68A)
 val Bad = Color(0xFFFF6B6B)
 
 private val colors = darkColorScheme(
     primary = Accent,
-    onPrimary = Color(0xFF1A1006),
-    primaryContainer = Color(0xFF3A2614),
+    onPrimary = Color(0xFF06121A),
+    primaryContainer = Color(0xFF1E2546),
     onPrimaryContainer = Accent,
-    secondary = Color(0xFF8E9BFF),
+    secondary = Lavender,
     secondaryContainer = Color(0xFF2A2F3B),
     onSecondaryContainer = Fg,
     background = Bg,

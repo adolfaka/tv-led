@@ -144,7 +144,7 @@ fun Stepper(value: String) {
 
 @Composable
 fun Pill(on: Boolean) {
-    val track by animateColorAsState(if (on) Accent else Color(0x33FFFFFF), label = "pill")
+    val track by animateColorAsState(if (on) Violet else Color(0x33FFFFFF), label = "pill")
     Box(
         Modifier.size(width = 46.dp, height = 26.dp).clip(CircleShape).background(track).padding(3.dp),
         contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,

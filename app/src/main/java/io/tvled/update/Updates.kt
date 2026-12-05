@@ -166,8 +166,7 @@ object Updates {
                 return false
             }
             val release = JSONObject(body)
-            version = release.optString("tag_name").removePrefix("v").removePrefix("V")
-            if (version.isEmpty()) throw IOException("the latest release has no tag")
+            version = releaseVersion(release)
             val installed = installedVersion(c)
             Log.i(TAG, "latest release $version, installed $installed")
             if (Versions.compare(version, installed) <= 0) {
@@ -178,16 +177,7 @@ object Updates {
                 set(c, Kind.BUILD, version)
                 return false
             }
-            val assets = release.optJSONArray("assets")
-            val asset = (0 until (assets?.length() ?: 0)).map { assets!!.getJSONObject(it) }
-                .firstOrNull { it.optString("name") == ASSET }
-                ?: throw IOException("$ASSET isn't in release $version")
-            val url = asset.optString("browser_download_url")
-            val digest = asset.optString("digest")
-            val size = asset.optLong("size")
-            if (!url.startsWith(RELEASES) || size <= 0 || size > MAX_SIZE) {
-                throw IOException("unexpected $ASSET: $url, $size bytes")
-            }
+            val (url, digest, size) = releaseApk(release)
             // One name per upload: an asset replaced under the same tag is fetched again.
             val name = "TV-LED-$version-${Integer.toHexString((digest + size).hashCode())}.apk"
             if (name == before.refused) { // this upload was already found not to fit
@@ -221,6 +211,27 @@ object Updates {
             }
             true
         }
+    }
+
+    /** The version of a `releases/latest` answer: its tag without the "v". */
+    internal fun releaseVersion(release: JSONObject): String =
+        release.optString("tag_name").removePrefix("v").removePrefix("V")
+            .ifEmpty { throw IOException("the latest release has no tag") }
+
+    /** TV-LED.apk in a release: where it is, GitHub's "sha256:…" of it, and its size. */
+    internal data class ReleaseApk(val url: String, val digest: String, val size: Long)
+
+    /** The release's APK, only from this repository's releases and of a sane size. */
+    internal fun releaseApk(release: JSONObject): ReleaseApk {
+        val assets = release.optJSONArray("assets")
+        val asset = (0 until (assets?.length() ?: 0)).mapNotNull { assets?.optJSONObject(it) }
+            .firstOrNull { it.optString("name") == ASSET }
+            ?: throw IOException("$ASSET isn't in release ${release.optString("tag_name")}")
+        val apk = ReleaseApk(asset.optString("browser_download_url"), asset.optString("digest"), asset.optLong("size"))
+        if (!apk.url.startsWith(RELEASES) || apk.size <= 0 || apk.size > MAX_SIZE) {
+            throw IOException("unexpected $ASSET: ${apk.url}, ${apk.size} bytes")
+        }
+        return apk
     }
 
     private fun Exception.offline() = this is UnknownHostException || this is SocketException ||

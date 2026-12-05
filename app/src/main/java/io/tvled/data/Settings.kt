@@ -81,7 +81,24 @@ data class Settings(
      */
     val protectedScene: PauseScene? = PauseScene.NIGHT,
     val autostart: Boolean = false,
+    /** At night (from [nightFrom] to [nightTo] o'clock) the lights are no brighter than this, in %. null: off. */
+    val nightMax: Int? = null,
+    val nightFrom: Int = 23,
+    val nightTo: Int = 7,
 )
+
+/** Whether [hour] (0..23) is in the night hours; they may wrap past midnight (23 → 7). */
+fun Settings.isNight(hour: Int): Boolean = when {
+    nightMax == null || nightFrom == nightTo -> false
+    nightFrom < nightTo -> hour in nightFrom until nightTo
+    else -> hour >= nightFrom || hour < nightTo
+}
+
+/** The settings for this hour: at night the brightness range is capped at [Settings.nightMax]. */
+fun Settings.forHour(hour: Int): Settings {
+    val cap = nightMax?.takeIf { isNight(hour) } ?: return this
+    return copy(minBrightness = minOf(minBrightness, cap), maxBrightness = minOf(maxBrightness, cap))
+}
 
 /** Steps through "off" (null) and the scenes, in a loop. */
 fun PauseScene?.stepOrOff(dir: Int): PauseScene? {

@@ -41,13 +41,72 @@ data class LampCommand(
 /** A blocking client for the Yandex IoT API (https://yandex.ru/dev/dialogs/smart-home/doc/concepts/platform-protocol). */
 class YandexIot(private val token: String) {
 
-    class HttpError(val code: Int, message: String) : IOException(message) {
+    /** [retryAfterMs]: how long Yandex asked to wait (its Retry-After header), if it said. */
+    class HttpError(val code: Int, message: String, val retryAfterMs: Long? = null) : IOException(message) {
         val unauthorized get() = code == 401 || code == 403
+
+        /** Too many requests (429), or trouble on Yandex's side (5xx): worth waiting longer before the next try. */
+        val busy get() = code == 429 || code >= 500
+
+        /**
+         * How long to wait before the next command, after [failures] failures in a row: as long as Yandex asked
+         * (up to 2 minutes); when busy 5 s, 10 s, 20 s… up to a minute; otherwise 1 s, 2 s, 4 s… up to 15 s.
+         */
+        fun retryDelayMs(failures: Int): Long {
+            val n = (failures - 1).coerceIn(0, 6)
+            return retryAfterMs?.coerceIn(1_000, 120_000)
+                ?: if (busy) (5_000L shl n).coerceAtMost(60_000) else (1_000L shl n).coerceAtMost(15_000)
+        }
     }
 
     /** The account's color lights (the ones that take HSV). */
-    fun lights(): List<Light> {
-        val info = request("GET", "/user/info")
+    fun lights(): List<Light> = YandexJson.parseLights(request("GET", "/user/info"))
+
+    fun send(commands: List<LampCommand>) {
+        if (commands.isEmpty()) return
+        request("POST", "/devices/actions", YandexJson.actionsBody(commands))
+    }
+
+    private fun request(method: String, path: String, body: JSONObject? = null): JSONObject {
+        val c = URL(BASE + path).openConnection() as HttpURLConnection
+        try {
+            c.requestMethod = method
+            c.connectTimeout = 8_000
+            c.readTimeout = 10_000
+            c.setRequestProperty("Authorization", "Bearer $token")
+            c.setRequestProperty("Accept", "application/json")
+            if (body != null) {
+                c.doOutput = true
+                c.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                c.outputStream.use { it.write(body.toString().toByteArray()) }
+            }
+            val code = c.responseCode
+            val stream = if (code in 200..299) c.inputStream else c.errorStream
+            val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (code !in 200..299) {
+                val msg = runCatching { JSONObject(text).optString("message") }.getOrNull()
+                val retryAfter = c.getHeaderField("Retry-After")?.trim()?.toLongOrNull()?.times(1000)
+                throw HttpError(code, msg?.takeIf { it.isNotBlank() } ?: "HTTP $code", retryAfter)
+            }
+            return if (text.isBlank()) JSONObject() else JSONObject(text)
+        } finally {
+            c.disconnect()
+        }
+    }
+
+    private companion object {
+        const val BASE = "https://api.iot.yandex.net/v1.0"
+    }
+}
+
+/** What the API's JSON means and says: no network here, so tests can check it. */
+internal object YandexJson {
+    private const val ON_OFF = "devices.capabilities.on_off"
+    private const val COLOR = "devices.capabilities.color_setting"
+    private const val RANGE = "devices.capabilities.range"
+
+    /** The color lights (the ones that take HSV) in a `/user/info` answer, sorted by room and name. */
+    fun parseLights(info: JSONObject): List<Light> {
         val rooms = info.optJSONArray("rooms").objects().associate { it.optString("id") to it.optString("name") }
         return info.optJSONArray("devices").objects()
             .filter { d ->
@@ -74,8 +133,8 @@ class YandexIot(private val token: String) {
             .sortedWith(compareBy({ it.room ?: "" }, { it.name }))
     }
 
-    fun send(commands: List<LampCommand>) {
-        if (commands.isEmpty()) return
+    /** The body of `/devices/actions` for [commands]: a scene wins over a color, a color over a temperature. */
+    fun actionsBody(commands: List<LampCommand>): JSONObject {
         val devices = JSONArray()
         for (c in commands) {
             val actions = JSONArray().put(action(ON_OFF, "on", c.on))
@@ -89,7 +148,7 @@ class YandexIot(private val token: String) {
             }
             devices.put(JSONObject().put("id", c.id).put("actions", actions))
         }
-        request("POST", "/devices/actions", JSONObject().put("devices", devices))
+        return JSONObject().put("devices", devices)
     }
 
     private fun action(type: String, instance: String, value: Any) =
@@ -116,41 +175,8 @@ class YandexIot(private val token: String) {
         return s
     }
 
-    private fun request(method: String, path: String, body: JSONObject? = null): JSONObject {
-        val c = URL(BASE + path).openConnection() as HttpURLConnection
-        try {
-            c.requestMethod = method
-            c.connectTimeout = 8_000
-            c.readTimeout = 10_000
-            c.setRequestProperty("Authorization", "Bearer $token")
-            c.setRequestProperty("Accept", "application/json")
-            if (body != null) {
-                c.doOutput = true
-                c.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                c.outputStream.use { it.write(body.toString().toByteArray()) }
-            }
-            val code = c.responseCode
-            val stream = if (code in 200..299) c.inputStream else c.errorStream
-            val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
-            if (code !in 200..299) {
-                val msg = runCatching { JSONObject(text).optString("message") }.getOrNull()
-                throw HttpError(code, msg?.takeIf { it.isNotBlank() } ?: "HTTP $code")
-            }
-            return if (text.isBlank()) JSONObject() else JSONObject(text)
-        } finally {
-            c.disconnect()
-        }
-    }
-
-    private companion object {
-        const val BASE = "https://api.iot.yandex.net/v1.0"
-        const val ON_OFF = "devices.capabilities.on_off"
-        const val COLOR = "devices.capabilities.color_setting"
-        const val RANGE = "devices.capabilities.range"
-
-        fun JSONArray?.objects(): List<JSONObject> =
-            if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }
-    }
+    private fun JSONArray?.objects(): List<JSONObject> =
+        if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }
 }
 
 /** Takes the OAuth token out of what a person pasted: the token itself, "OAuth …" or a URL with access_token. */

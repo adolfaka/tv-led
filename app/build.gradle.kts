@@ -75,4 +75,6 @@ dependencies {
         exclude(group = "org.junit.jupiter")
     }
     testImplementation("junit:junit:4.13.2")
+    // Android's org.json is a stub in unit tests: the real one, to test the JSON of Yandex and GitHub.
+    testImplementation("org.json:json:20240303")
 }

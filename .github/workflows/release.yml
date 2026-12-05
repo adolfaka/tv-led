@@ -5,6 +5,7 @@
 # The APK is signed with your release key from the repository's secrets:
 #   KEYSTORE_BASE64 (base64 of the .jks file), KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD.
 # Keep that key safe: Android only installs an update signed with the same key.
+# Write the version's section in CHANGELOG.md first: it becomes the release's notes.
 name: Release
 
 on:
@@ -49,7 +50,14 @@ jobs:
             "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > keystore.properties
       - run: ./gradlew testDebugUnitTest assembleRelease -PappVersion="$VERSION"
       - run: cp app/build/outputs/apk/release/app-release.apk TV-LED.apk
+      - name: Release notes
+        # The version's section of CHANGELOG.md (from "## X.Y.Z" to the next "## "), and the APK's SHA-256.
+        run: |
+          awk -v v="## $VERSION" '$0 == v { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > notes.md
+          test -s notes.md || { echo "CHANGELOG.md has no section ## $VERSION"; exit 1; }
+          printf '\n`TV-LED.apk` SHA-256: `%s`\n' "$(sha256sum TV-LED.apk | cut -d' ' -f1)" >> notes.md
+          cat notes.md
       - env:
           GH_TOKEN: ${{ github.token }}
         # From a tag, the release goes on that tag; from the button, gh makes the tag on this commit.
-        run: gh release create "v$VERSION" TV-LED.apk --target "$GITHUB_SHA" --title "TV LED $VERSION" --generate-notes
+        run: gh release create "v$VERSION" TV-LED.apk --target "$GITHUB_SHA" --title "TV LED $VERSION" --notes-file notes.md

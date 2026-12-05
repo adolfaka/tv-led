@@ -62,6 +62,12 @@
     <string name="dark_scenes">Dark scenes</string>
     <string name="max_brightness">Brightness: maximum</string>
     <string name="max_brightness_hint">The brightest scenes</string>
+    <string name="night_brightness">Night brightness</string>
+    <string name="night_off">Off</string>
+    <string name="night_off_hint">The same brightness all day</string>
+    <string name="night_hint">No brighter than %1$d%% from %2$02d:00 to %3$02d:00</string>
+    <string name="night_from">Night: from</string>
+    <string name="night_to">Night: until</string>
     <string name="saturation">Saturation</string>
     <string name="saturation_hint">Higher: brighter, richer colors</string>
     <string name="speed">Reaction</string>
@@ -118,6 +124,7 @@
     <string name="msg_no_debugging">No access to the TV’s debugging: %1$s. Trying again…</string>
     <string name="msg_key_rejected">Yandex rejected the key: add a new one</string>
     <string name="msg_yandex_error">Yandex: %1$s</string>
+    <string name="msg_yandex_busy">Yandex asks to slow down: carrying on in %1$d s</string>
     <string name="msg_no_connection">No connection to Yandex</string>
     <string name="notification_channel">Backlight</string>
     <string name="notification_title">Backlight is on</string>

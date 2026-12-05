@@ -1,0 +1,47 @@
+# What's new · Что нового
+
+Each version's section becomes the notes of its release on GitHub. Write it before you tag the version.
+Раздел каждой версии становится описанием её релиза на GitHub. Пишите его до метки версии.
+
+## 1.0.3
+
+- **The backlight comes back after an update.** If it was on, it turns itself on again once the update is
+  installed.
+- **Night brightness.** At night (23:00 to 7:00 by default, the hours are yours to set) the lights are no brighter
+  than 70, 50, 30 or 15%. Off by default.
+- **New colors.** The app and the phone page now use the logo's sky blue and violet.
+- **Gentler with Yandex.** When Yandex asks to slow down or has trouble, the app waits longer before the next
+  command (as long as Yandex asks, up to 2 minutes) and says so on the home screen.
+
+---
+
+- **Подсветка возвращается после обновления.** Если она работала, то после установки обновления включится сама.
+- **Ночная яркость.** Ночью (по умолчанию с 23:00 до 7:00, часы можно поменять) светильники не ярче 70, 50, 30 или
+  15%. По умолчанию выключена.
+- **Новые цвета.** Приложение и страница на телефоне теперь в голубых и фиолетовых цветах логотипа.
+- **Бережнее к Яндексу.** Если Яндекс просит подождать или у него сбой, приложение дольше ждёт перед следующей
+  командой (сколько просит Яндекс, до 2 минут) и пишет об этом на главном экране.
+
+## 1.0.1
+
+The first release.
+
+- The screen's colors on Yandex Smart Home lights, a part of the screen for each light.
+- Scenes while paused: *Gaming* on HDMI, *Night* while the TV sleeps, a scene of your choice on video that can't be
+  captured (SmartTube and the like).
+- The Yandex key from a phone by QR code.
+- Capture through the TV's own debugging on Yandex TVs, Android's screen capture elsewhere.
+- Updates from GitHub's releases, from inside the app.
+- English and Russian.
+
+---
+
+Первый выпуск.
+
+- Цвета экрана на светильниках «Дома с Алисой», у каждого своя часть экрана.
+- Сцены на паузах: «Игра» на HDMI, «Ночь», пока телевизор спит, и сцена на выбор на видео, которое не попадает в
+  захват (SmartTube и т. п.).
+- Ключ Яндекса с телефона по QR-коду.
+- Захват через отладку самого телевизора на ТВ Яндекса, стандартный захват Android на остальных.
+- Обновления из релизов GitHub прямо в приложении.
+- Английский и русский.

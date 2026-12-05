@@ -79,7 +79,7 @@ internal object Html {
 <meta name="color-scheme" content="dark light">
 <title>${t.title}</title>
 <style>
-:root{--bg:#0b0c10;--card:#16181f;--fg:#eceef3;--mut:#9aa0ad;--acc:#ff9b42;--ok:#4cd68a;--err:#ff6b6b;--line:#262a34}
+:root{--bg:#0b0c10;--card:#16181f;--fg:#eceef3;--mut:#9aa0ad;--acc:#7dd3fc;--ok:#4cd68a;--err:#ff6b6b;--line:#262a34}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:20px}
 main{max-width:520px;margin:0 auto}h1{font-size:22px;margin:4px 0 2px}p{margin:6px 0}.mut{color:var(--mut);font-size:14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
@@ -87,7 +87,7 @@ ol{margin:6px 0;padding-left:22px}li{margin:6px 0}a{color:var(--acc)}code{backgr
 label{display:block;font-weight:600;margin:4px 0 8px}
 input,textarea{width:100%;background:#0b0c10;color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:12px;font:15px ui-monospace,Menlo,monospace}
 textarea{min-height:96px;resize:vertical}
-button{width:100%;margin-top:12px;border:0;border-radius:12px;padding:14px;font:600 16px system-ui;background:var(--acc);color:#1a1006}
+button{width:100%;margin-top:12px;border:0;border-radius:12px;padding:14px;font:600 16px system-ui;background:linear-gradient(90deg,#7dd3fc,#8b5cf6);color:#06121a}
 button.sec{background:transparent;color:var(--fg);border:1px solid var(--line)}
 .msg{border-radius:12px;padding:12px;margin:12px 0;font-weight:600}.err{background:#ff6b6b22;color:var(--err)}.ok{background:#4cd68a22;color:var(--ok)}
 .glow{height:6px;border-radius:6px;background:linear-gradient(90deg,#7dd3fc,#c4b5fd,#8b5cf6);margin-bottom:16px}

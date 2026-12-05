@@ -1,5 +1,7 @@
 package io.tvled.service
 
+import io.tvled.data.forHour
+import java.util.Calendar
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -109,6 +111,7 @@ class AmbientService : Service() {
         startInForeground(shell)
         if (capture != null) return
         stopping = false
+        setWasRunning(this, true)
         val token = store.token()
         val settings = store.settings.value
         when {
@@ -192,7 +195,7 @@ class AmbientService : Service() {
         var failures = 0
         var lampsOff = false
         while (scope.isActive && !stopping) {
-            val settings = store.settings.value
+            val settings = store.settings.value.forHour(Calendar.getInstance().get(Calendar.HOUR_OF_DAY))
             delay(settings.speed.intervalMs)
             if (!screenOn || hdmi != null) continue
             val now = SystemClock.elapsedRealtime()
@@ -244,9 +247,12 @@ class AmbientService : Service() {
             } catch (e: YandexIot.HttpError) {
                 if (e.unauthorized) return shutdown(getString(R.string.msg_key_rejected))
                 failures++
-                Log.w(TAG, "Yandex HTTP ${e.code}: ${e.message}")
-                AmbientRuntime.update { it.copy(message = getString(R.string.msg_yandex_error, e.message.orEmpty())) }
-                delay(backoff(failures))
+                val wait = e.retryDelayMs(failures)
+                Log.w(TAG, "Yandex HTTP ${e.code}: ${e.message}; next try in ${wait / 1000} s")
+                val message = if (e.code == 429) getString(R.string.msg_yandex_busy, ((wait + 999) / 1000).toInt())
+                else getString(R.string.msg_yandex_error, e.message.orEmpty())
+                AmbientRuntime.update { it.copy(message = message) }
+                delay(wait)
             } catch (e: IOException) {
                 failures++
                 Log.w(TAG, "network: $e")
@@ -351,6 +357,7 @@ class AmbientService : Service() {
     private fun shutdown(message: String?) {
         if (stopping) return
         stopping = true
+        setWasRunning(this, false)
         loop?.cancel()
         loop = null
         watcher?.cancel()
@@ -440,6 +447,18 @@ class AmbientService : Service() {
         fun startShell(context: Context) {
             context.startForegroundService(Intent(context, AmbientService::class.java).setAction(ACTION_START_SHELL))
         }
+
+        /**
+         * Whether the backlight was on: set on start, cleared on every stop. Installing an update kills the process
+         * without a stop, so after one it says whether to turn the backlight back on.
+         */
+        fun wasRunning(context: Context) = prefs(context).getBoolean(KEY_WAS_RUNNING, false)
+
+        private fun setWasRunning(context: Context, on: Boolean) =
+            prefs(context).edit().putBoolean(KEY_WAS_RUNNING, on).apply()
+
+        private fun prefs(context: Context) = context.getSharedPreferences("runtime", Context.MODE_PRIVATE)
+        private const val KEY_WAS_RUNNING = "wasRunning"
 
         fun stop(context: Context) {
             if (AmbientRuntime.status.value.phase == Phase.STOPPED) return
