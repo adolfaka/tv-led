@@ -14,6 +14,7 @@ TV before you do it, and let them do the taps on the TV.
 - Never confirm the TV's system dialogs (*Allow USB debugging?* and the like) with `adb shell input`: the person
   does that on the TV.
 - Don't change the TV's settings (picture, sound, network, language, inputs).
+- Keep `README.ru.md` in step with `README.md`.
 - Before you push, run `./gradlew testDebugUnitTest assembleRelease` (the same as `.github/workflows/check.yml`).
 
 ## Build and install

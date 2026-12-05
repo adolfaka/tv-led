@@ -9,7 +9,7 @@
 An Android TV app for the LED strip or color bulb you already have in Yandex Smart Home.<br>
 No extra hardware, no root. Open source. Built with Claude Code.
 
-[Install](#install) · [First start](#first-start) · [Settings](#settings) · [How it works](#how-it-works) · [Privacy](#privacy)
+[Русский](README.ru.md) · [Install](#install) · [First start](#first-start) · [Settings](#settings) · [How it works](#how-it-works) · [Privacy](#privacy)
 
 <img src="docs/screenshots/1-tv-led.webp" width="880" alt="TV LED on a TV: the live preview glows with the screen's colors, settings on the right">
 
@@ -24,8 +24,9 @@ No extra hardware, no root. Open source. Built with Claude Code.
 - **Dark scenes your way.** *Dim* fades the light with the picture, *Soften* keeps dark scenes glowing,
   *Turn off* switches the lights off on a black screen.
 - **Smart pauses.** Switch to a game console on HDMI, and the strip turns to its *Gaming* scene. Turn the TV off,
-  and it goes to *Night*. Both scenes are yours to pick (or *Same as on stop*), and the backlight comes back by
-  itself when you're back in apps.
+  and it goes to *Night*. Play video that can't be captured (SmartTube and the like), and it goes to the scene you
+  picked for that. All scenes are yours to pick (or *Same as on stop*), and the backlight comes back by itself when
+  you're back in apps.
 - **Puts things back.** Stop the backlight, and the lights return to the color they had, turn off, or keep the
   last color: your choice.
 - **The key from your phone.** Scan a QR code on the TV and paste your Yandex token on your phone. No typing
