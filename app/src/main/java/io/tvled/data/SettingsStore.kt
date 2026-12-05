@@ -48,6 +48,7 @@ class SettingsStore(context: Context) {
             minBrightness = min,
             maxBrightness = maxBrightness.coerceIn(min, 100),
             saturation = saturation.coerceIn(50, 250),
+            whiteBalance = whiteBalance.coerceIn(-3, 3),
             nightMax = nightMax?.coerceIn(1, 100),
             nightFrom = nightFrom.mod(24),
             nightTo = nightTo.mod(24),
@@ -71,6 +72,7 @@ class SettingsStore(context: Context) {
                 minBrightness = o.optInt("min", 5),
                 maxBrightness = o.optInt("max", 100),
                 saturation = o.optInt("sat", 130),
+                whiteBalance = o.optInt("wb", 0),
                 speed = enumOr(o.optString("speed"), Speed.NORMAL),
                 darkMode = enumOr(o.optString("dark"), DarkMode.DIM),
                 stopAction = enumOr(o.optString("stop"), StopAction.RESTORE),
@@ -103,6 +105,7 @@ class SettingsStore(context: Context) {
             .put("min", s.minBrightness)
             .put("max", s.maxBrightness)
             .put("sat", s.saturation)
+            .put("wb", s.whiteBalance)
             .put("speed", s.speed.name)
             .put("dark", s.darkMode.name)
             .put("stop", s.stopAction.name)

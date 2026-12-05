@@ -129,6 +129,7 @@ Release builds are signed with the debug key unless you add your own: copy
 | Dark scenes | *Dim*, *Soften* or *Turn off* on a black screen. |
 | Night brightness | At night the lights are no brighter than 70, 50, 30 or 15%. *Night: from* / *until* set the hours (23:00 to 7:00 by default). *Off* by default. |
 | Saturation | ×0.8 to ×2.0: higher makes colors richer. |
+| White balance | Warmer or cooler, 3 steps each way: if white looks bluish on your lights, go warmer. |
 | Reaction | *Fast* (about 0.5 s), *Normal* (0.8 s) or *Smooth* (1.5 s, the softest transitions). |
 | On stop | *Restore* the lights, *Turn off* or *Keep last color*. |
 | On HDMI (PS5) | The scene while an HDMI input is on screen. *Gaming* by default. |

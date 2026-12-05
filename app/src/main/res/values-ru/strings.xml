@@ -64,6 +64,11 @@
     <string name="night_to">Ночь: до</string>
     <string name="saturation">Насыщенность</string>
     <string name="saturation_hint">Выше — цвета ярче и сочнее</string>
+    <string name="white_balance">Баланс белого</string>
+    <string name="white_balance_hint">Белый на светильниках синеватый — теплее, желтоватый — холоднее</string>
+    <string name="wb_as_is">Как есть</string>
+    <string name="wb_warmer">Теплее · %d</string>
+    <string name="wb_cooler">Холоднее · %d</string>
     <string name="speed">Реакция</string>
     <string name="section_behavior">Поведение</string>
     <string name="on_stop">При выключении</string>

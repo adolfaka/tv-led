@@ -24,7 +24,8 @@ class ColorMathTest {
     }
 
     @Test fun brightnessStepIsSeen() {
-        assertFalse(ColorMath.differs(LightValue(10, 50, 50), LightValue(10, 50, 54)))
-        assertTrue(ColorMath.differs(LightValue(10, 50, 50), LightValue(10, 50, 55)))
+        // At about half brightness the step is an eighth: 50 → 56% is not worth a command, 50 → 58% is.
+        assertFalse(ColorMath.differs(LightValue(10, 50, 50), LightValue(10, 50, 56)))
+        assertTrue(ColorMath.differs(LightValue(10, 50, 50), LightValue(10, 50, 58)))
     }
 }

@@ -3,6 +3,28 @@
 Each version's section becomes the notes of its release on GitHub. Write it before you tag the version.
 Раздел каждой версии становится описанием её релиза на GitHub. Пишите его до метки версии.
 
+## 1.0.4
+
+- **Steadier black bars.** The bars of a film are found as before, but now they hold: a dark scene or a flash no
+  longer makes them jump, and subtitles in a bar don't count as a picture.
+- **Smoother, and to the end.** Colors glide by time, not by frames, so they're as smooth on a still picture as on
+  a moving one, and a picture that stops changing is reached in full (it used to stop halfway).
+- **White balance.** A new setting next to *Saturation*: warmer or cooler, 3 steps each way, for lights that show
+  white bluish or yellowish.
+- **Fewer needless commands.** A change is sent when it can be seen: brightness steps are relative to the
+  brightness, and a hue matters less in a pale color. Fewer requests in bright scenes, more care in dark ones.
+
+---
+
+- **Чёрные полосы держатся ровно.** Полосы фильма определяются как раньше, но теперь не прыгают в тёмных сценах и
+  от вспышек, а субтитры в полосе не считаются картинкой.
+- **Плавно и до конца.** Цвет перетекает по времени, а не по кадрам: одинаково плавно на движущейся и на
+  застывшей картинке, и застывшая картинка достигается полностью (раньше цвет мог остановиться на полпути).
+- **Баланс белого.** Новая настройка рядом с «Насыщенностью»: теплее или холоднее, по 3 шага, для светильников,
+  у которых белый синеватый или желтоватый.
+- **Меньше лишних команд.** Изменение отправляется, когда его видно: шаг яркости зависит от самой яркости, а
+  оттенок бледного цвета важен меньше. В ярких сценах запросов меньше, в тёмных — точнее.
+
 ## 1.0.3
 
 - **The backlight comes back after an update.** If it was on, it turns itself on again once the update is

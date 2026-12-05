@@ -70,6 +70,11 @@
     <string name="night_to">Night: until</string>
     <string name="saturation">Saturation</string>
     <string name="saturation_hint">Higher: brighter, richer colors</string>
+    <string name="white_balance">White balance</string>
+    <string name="white_balance_hint">White looks bluish on the lights: warmer. Yellowish: cooler</string>
+    <string name="wb_as_is">As is</string>
+    <string name="wb_warmer">Warmer · %d</string>
+    <string name="wb_cooler">Cooler · %d</string>
     <string name="speed">Reaction</string>
     <string name="section_behavior">Behavior</string>
     <string name="on_stop">On stop</string>

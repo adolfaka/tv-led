@@ -126,7 +126,7 @@ class AmbientService : Service() {
         AmbientRuntime.update { AmbientStatus(phase = Phase.STARTING) }
 
         val onFrame: (io.tvled.engine.Frame) -> Unit = { frame ->
-            engine.onFrame(frame, store.settings.value.speed.alpha, SystemClock.elapsedRealtime())
+            engine.onFrame(frame, store.settings.value.speed.smoothMs, SystemClock.elapsedRealtime())
         }
         capture = if (shell) {
             startShellCapture(onFrame)
@@ -205,7 +205,7 @@ class AmbientService : Service() {
             val now = SystemClock.elapsedRealtime()
             val darkFor = engine.darkFor(now)
             val black = engine.emptyFor(now) > 6_000 && now - startedAt > 6_000
-            val zones = engine.snapshot().mapValues { ColorMath.toLight(it.value, settings) }
+            val zones = engine.snapshot(now, settings.speed.smoothMs).mapValues { ColorMath.toLight(it.value, settings) }
             AmbientRuntime.update { it.copy(zones = zones, blackScreen = black) }
 
             // Protected video: fully black frames for a while. Pause on the chosen scene until a picture comes back.

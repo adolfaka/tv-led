@@ -43,12 +43,13 @@ enum class PauseScene(@StringRes val title: Int, val scene: String?) {
 
 /**
  * How fast the lights react. [intervalMs] is how often commands go to the cloud,
- * [alpha] smooths the frames (lower is smoother).
+ * [smoothMs] is the time constant of the smoothing (longer is smoother): in that time a color goes about two
+ * thirds of the way to a new one.
  */
-enum class Speed(@StringRes val title: Int, @StringRes val hint: Int, val intervalMs: Long, val alpha: Float) {
-    FAST(R.string.speed_fast, R.string.speed_fast_hint, 450, 0.55f),
-    NORMAL(R.string.speed_normal, R.string.speed_normal_hint, 800, 0.3f),
-    SMOOTH(R.string.speed_smooth, R.string.speed_smooth_hint, 1500, 0.12f),
+enum class Speed(@StringRes val title: Int, @StringRes val hint: Int, val intervalMs: Long, val smoothMs: Long) {
+    FAST(R.string.speed_fast, R.string.speed_fast_hint, 450, 120),
+    NORMAL(R.string.speed_normal, R.string.speed_normal_hint, 800, 300),
+    SMOOTH(R.string.speed_smooth, R.string.speed_smooth_hint, 1500, 800),
 }
 
 /**
@@ -68,6 +69,8 @@ data class Settings(
     val minBrightness: Int = 5,
     val maxBrightness: Int = 100,
     val saturation: Int = 130,
+    /** White balance, -3 (cooler) to 3 (warmer); 0 is as is. See [io.tvled.engine.ColorMath.whiteGains]. */
+    val whiteBalance: Int = 0,
     val speed: Speed = Speed.NORMAL,
     val darkMode: DarkMode = DarkMode.DIM,
     val stopAction: StopAction = StopAction.RESTORE,

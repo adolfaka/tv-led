@@ -45,17 +45,17 @@ class ColorEngineTest {
     @Test fun staticPictureIsNotDark() {
         // A still picture: one frame came and then none: that is not darkness.
         val e = ColorEngine()
-        e.onFrame(frame(160, 90) { _, _ -> 0x6080C0 }, 0.3f, now = 1_000)
+        e.onFrame(frame(160, 90) { _, _ -> 0x6080C0 }, 300, now = 1_000)
         assertEquals(0L, e.darkFor(60_000))
         assertEquals(0L, e.emptyFor(60_000))
     }
 
     @Test fun darkSceneIsNotProtectedVideo() {
         val e = ColorEngine()
-        e.onFrame(frame(160, 90) { x, _ -> if (x % 7 == 0) 0x0A0A0C else 0x030303 }, 0.3f, now = 1_000)
+        e.onFrame(frame(160, 90) { x, _ -> if (x % 7 == 0) 0x0A0A0C else 0x030303 }, 300, now = 1_000)
         assertTrue(e.darkFor(9_000) >= 8_000)
         assertEquals(0L, e.emptyFor(9_000))
-        e.onFrame(frame(160, 90) { _, _ -> 0 }, 0.3f, now = 10_000)
+        e.onFrame(frame(160, 90) { _, _ -> 0 }, 300, now = 10_000)
         assertEquals(5_000L, e.emptyFor(15_000))
     }
 
@@ -63,7 +63,7 @@ class ColorEngineTest {
         // SmartTube's video on a Yandex TV: an even (6, 6, 6); the mirror may give 7 or 8.
         for (tone in listOf(0x000000, 0x060606, 0x080808, 0x070807)) {
             val e = ColorEngine()
-            e.onFrame(frame(160, 90) { _, _ -> tone }, 0.3f, now = 1_000)
+            e.onFrame(frame(160, 90) { _, _ -> tone }, 300, now = 1_000)
             assertEquals("tone ${Integer.toHexString(tone)}", 9_000L, e.emptyFor(10_000))
         }
     }
@@ -71,7 +71,7 @@ class ColorEngineTest {
     @Test fun darkFrameWithAFewLitPixelsIsNotEmpty() {
         // A player's thin progress bar over the black video: there is something on screen.
         val e = ColorEngine()
-        e.onFrame(frame(160, 90) { _, y -> if (y == 80) 0x303030 else 0x060606 }, 0.3f, now = 1_000)
+        e.onFrame(frame(160, 90) { _, y -> if (y == 80) 0x303030 else 0x060606 }, 300, now = 1_000)
         assertEquals(0L, e.emptyFor(10_000))
     }
 
@@ -84,7 +84,7 @@ class ColorEngineTest {
 
     @Test fun letterboxIsCut() {
         val f = frame(160, 90) { _, y -> if (y < 12 || y >= 78) 0x000000 else 0xC04020 }
-        val box = FrameAnalyzer.content(f)
+        val box = FrameAnalyzer.content(f)!!
         assertEquals(12, box.y0)
         assertEquals(78, box.y1)
         assertEquals(0, box.x0)
@@ -92,7 +92,7 @@ class ColorEngineTest {
 
     @Test fun zonesSeeTheirEdge() {
         val f = frame(160, 90) { x, _ -> if (x < 48) 0xE02020 else if (x >= 112) 0x20E020 else 0x404040 }
-        val content = FrameAnalyzer.content(f)
+        val content = FrameAnalyzer.content(f)!!
         val left = ColorMath.toLight(FrameAnalyzer.sample(f, FrameAnalyzer.zoneBox(content, Zone.LEFT)), Settings())
         val right = ColorMath.toLight(FrameAnalyzer.sample(f, FrameAnalyzer.zoneBox(content, Zone.RIGHT)), Settings())
         assertTrue("left ${left.h}", left.h < 10 || left.h > 350)
@@ -103,6 +103,80 @@ class ColorEngineTest {
         val s = Settings(minBrightness = 10, maxBrightness = 60)
         assertEquals(10, ColorMath.toLight(ZoneColor(1f, 0f, 0f, 0f), s).brightness)
         assertEquals(60, ColorMath.toLight(ZoneColor(1f, 0f, 0f, 1f), s).brightness)
+    }
+
+    @Test fun subtitlesInTheBarDontUndoTheCut() {
+        // A 21:9 film with white subtitles in the bottom bar: the bar is still a bar.
+        val f = frame(160, 90) { x, y ->
+            when {
+                y < 12 -> 0x000000
+                y >= 78 -> if (y in 82..84 && x in 50..110) 0xF0F0F0 else 0x000000
+                else -> 0xC04020
+            }
+        }
+        val box = FrameAnalyzer.content(f)!!
+        assertEquals(12, box.y0)
+        assertEquals(78, box.y1)
+    }
+
+    @Test fun aDarkScreenHasNoCrop() {
+        assertEquals(null, FrameAnalyzer.content(frame(160, 90) { _, _ -> 0x050505 }))
+    }
+
+    @Test fun theCropHoldsThroughADarkScene() {
+        val full = Box(0, 0, 160, 90)
+        val film = Box(0, 12, 160, 78)
+        val crop = Crop()
+        assertEquals(film, crop.update(film, full))
+        // A few frames of a dark scene whose top looks like a bar: the crop doesn't move.
+        repeat(5) { assertEquals(film, crop.update(Box(0, 25, 160, 78), full)) }
+        // A dark screen keeps it too.
+        assertEquals(film, crop.update(null, full))
+        // A new crop held for about a second (the film ended, a full-screen menu): taken.
+        var now = film
+        repeat(12) { now = crop.update(full, full) }
+        assertEquals(full, now)
+    }
+
+    @Test fun aStillPictureIsReachedInFull() {
+        // A cut to a new picture, then the picture stays: no more frames come, the color must still get there.
+        val e = ColorEngine()
+        e.onFrame(frame(160, 90) { _, _ -> 0xE02020 }, 300, now = 1_000)
+        e.onFrame(frame(160, 90) { _, _ -> 0x2020E0 }, 300, now = 2_000)
+        val soon = e.snapshot(2_100, 300).getValue(Zone.ALL)
+        assertTrue("moving, not there yet: $soon", soon.r > 0.3f && soon.b < 0.8f)
+        val later = e.snapshot(4_000, 300).getValue(Zone.ALL)
+        assertTrue("reached: $later", later.b > 0.85f && later.r < 0.15f)
+    }
+
+    @Test fun smoothingGoesByTimeNotByFrames() {
+        // The same 300 ms after a change, with 2 frames or with 10: about the same color.
+        fun after(frames: Int): Float {
+            val e = ColorEngine()
+            e.onFrame(frame(40, 20) { _, _ -> 0xE02020 }, 300, now = 1_000)
+            for (i in 0 until frames) e.onFrame(frame(40, 20) { _, _ -> 0x2020E0 }, 300, now = 1_000L + i * 300 / frames)
+            return e.snapshot(1_300, 300).getValue(Zone.ALL).b
+        }
+        assertEquals(after(2), after(10), 0.01f)
+    }
+
+    @Test fun warmerWhiteIsWarmerAndCoolerIsCooler() {
+        val gray = ZoneColor(1f, 0.88f, 0.74f, 0.5f) // the warm white of gray scenes
+        val asIs = ColorMath.toLight(gray, Settings())
+        val warmer = ColorMath.toLight(gray, Settings(whiteBalance = 3))
+        val cooler = ColorMath.toLight(gray, Settings(whiteBalance = -3))
+        assertTrue("warmer ${warmer.s} > ${asIs.s}", warmer.s > asIs.s + 10)
+        assertTrue("cooler ${cooler.s} < ${asIs.s}", cooler.s < asIs.s - 10)
+        // A pure color keeps its hue.
+        val red = ColorMath.toLight(ZoneColor(1f, 0f, 0f, 1f), Settings(whiteBalance = 3))
+        assertEquals(0, red.h)
+    }
+
+    @Test fun stepsFollowTheEye() {
+        assertTrue(ColorMath.differs(LightValue(10, 80, 6), LightValue(10, 80, 9)))     // dim: 6 → 9% is plain to see
+        assertFalse(ColorMath.differs(LightValue(10, 80, 90), LightValue(10, 80, 98)))  // bright: 90 → 98% isn't
+        assertTrue(ColorMath.differs(LightValue(10, 80, 50), LightValue(20, 80, 50)))   // a vivid hue moves
+        assertFalse(ColorMath.differs(LightValue(10, 25, 50), LightValue(20, 25, 50)))  // a pale one hardly
     }
 
     @Test fun smallChangesAreIgnored() {

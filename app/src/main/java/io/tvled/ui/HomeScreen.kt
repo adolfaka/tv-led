@@ -170,6 +170,9 @@ fun HomeScreen(vm: AppViewModel, navigate: (Screen) -> Unit) {
             ValueRow(stringResource(R.string.saturation), "×%.1f".format(s.saturation / 100f), stringResource(R.string.saturation_hint)) { d ->
                 vm.update { it.copy(saturation = stepIn(SAT_OPTIONS, it.saturation, d)) }
             }
+            ValueRow(stringResource(R.string.white_balance), whiteBalanceText(s.whiteBalance), stringResource(R.string.white_balance_hint)) { d ->
+                vm.update { it.copy(whiteBalance = (it.whiteBalance + d).coerceIn(-3, 3)) }
+            }
             ValueRow(stringResource(R.string.speed), stringResource(s.speed.title), stringResource(s.speed.hint)) { d ->
                 vm.update { it.copy(speed = it.speed.step(d)) }
             }
@@ -291,4 +294,11 @@ private fun hints(st: AmbientStatus, s: Settings, hasToken: Boolean, canOverlay:
     }
     if (s.autostart && !canOverlay) out += stringResource(R.string.hint_overlay) to true
     return out
+}
+
+@Composable
+private fun whiteBalanceText(k: Int): String = when {
+    k > 0 -> stringResource(R.string.wb_warmer, k)
+    k < 0 -> stringResource(R.string.wb_cooler, -k)
+    else -> stringResource(R.string.wb_as_is)
 }
