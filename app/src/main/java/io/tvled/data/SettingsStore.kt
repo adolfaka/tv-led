@@ -20,7 +20,8 @@ import org.json.JSONObject
 
 /** Settings in SharedPreferences; the token is stored encrypted with a key from the Android Keystore. */
 class SettingsStore(context: Context) {
-    private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    // A demo build keeps its own, so it never mixes its made-up lights with real ones.
+    private val prefs = context.getSharedPreferences(if (io.tvled.BuildConfig.DEMO) "settings-demo" else "settings", Context.MODE_PRIVATE)
 
     private val _settings = MutableStateFlow(load())
     val settings: StateFlow<Settings> = _settings.asStateFlow()
@@ -60,19 +61,9 @@ class SettingsStore(context: Context) {
         val raw = prefs.getString(KEY_SETTINGS, null) ?: return Settings()
         return runCatching {
             val o = JSONObject(raw)
-            val lamps = o.optJSONArray("lamps") ?: JSONArray()
             Settings(
-                lamps = (0 until lamps.length()).map { i ->
-                    val l = lamps.getJSONObject(i)
-                    Lamp(
-                        id = l.getString("id"),
-                        name = l.optString("name"),
-                        zone = enumOr(l.optString("zone"), Zone.ALL),
-                        matter = l.optJSONObject("matter")?.let { m ->
-                            MatterLight(m.getLong("node"), m.getInt("ep"), m.optBoolean("hs", true))
-                        },
-                    )
-                },
+                lamps = lamps(o.optJSONArray("lamps")),
+                gone = lamps(o.optJSONArray("gone")),
                 minBrightness = o.optInt("min", 5),
                 maxBrightness = o.optInt("max", 100),
                 saturation = o.optInt("sat", 130),
@@ -92,6 +83,7 @@ class SettingsStore(context: Context) {
                         PauseScene.entries.firstOrNull { it.name == apps.optString(pkg) }?.let { pkg to it }
                     }.toMap()
                 }.orEmpty(),
+                newMatter = o.optJSONObject("newMatter")?.let(::matterLight),
                 nightFrom = o.optInt("nightFrom", 23),
                 nightTo = o.optInt("nightTo", 7),
             ).normalized()
@@ -103,11 +95,8 @@ class SettingsStore(context: Context) {
 
     private fun save(s: Settings) {
         val o = JSONObject()
-            .put("lamps", JSONArray(s.lamps.map {
-                JSONObject().put("id", it.id).put("name", it.name).put("zone", it.zone.name).apply {
-                    it.matter?.let { m -> put("matter", JSONObject().put("node", m.node).put("ep", m.endpoint).put("hs", m.hs)) }
-                }
-            }))
+            .put("lamps", json(s.lamps))
+            .put("gone", json(s.gone))
             .put("min", s.minBrightness)
             .put("max", s.maxBrightness)
             .put("sat", s.saturation)
@@ -121,10 +110,37 @@ class SettingsStore(context: Context) {
             .put("autostart", s.autostart)
             .put("nightMax", s.nightMax ?: -1)
             .put("apps", JSONObject().also { o -> s.appScenes.forEach { (pkg, scene) -> o.put(pkg, scene.name) } })
+            .apply { s.newMatter?.let { put("newMatter", json(it)) } }
             .put("nightFrom", s.nightFrom)
             .put("nightTo", s.nightTo)
         prefs.edit { putString(KEY_SETTINGS, o.toString()) }
     }
+
+    private fun lamps(a: JSONArray?): List<Lamp> = (0 until (a?.length() ?: 0)).map { i ->
+        val l = a!!.getJSONObject(i)
+        Lamp(
+            id = l.getString("id"),
+            name = l.optString("name"),
+            zone = enumOr(l.optString("zone"), Zone.ALL),
+            matter = l.optJSONObject("matter")?.let(::matterLight),
+            cloudColors = l.optBoolean("cloudColors", false),
+            localScenes = l.optBoolean("localScenes", false),
+            active = l.optBoolean("active", true),
+        )
+    }
+
+    private fun json(lamps: List<Lamp>) = JSONArray(lamps.map {
+        JSONObject().put("id", it.id).put("name", it.name).put("zone", it.zone.name).apply {
+            it.matter?.let { m -> put("matter", json(m)) }
+            if (it.cloudColors) put("cloudColors", true)
+            if (it.localScenes) put("localScenes", true)
+            if (!it.active) put("active", false)
+        }
+    })
+
+    private fun matterLight(m: JSONObject) = MatterLight(m.getLong("node"), m.getInt("ep"), m.optBoolean("hs", true))
+
+    private fun json(m: MatterLight) = JSONObject().put("node", m.node).put("ep", m.endpoint).put("hs", m.hs)
 
     private inline fun <reified E : Enum<E>> enumOr(name: String?, fallback: E): E =
         enumValues<E>().firstOrNull { it.name == name } ?: fallback

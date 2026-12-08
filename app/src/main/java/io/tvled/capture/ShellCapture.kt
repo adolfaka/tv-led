@@ -24,6 +24,7 @@ import kotlin.concurrent.thread
 class ShellCapture(
     context: Context,
     private val onFrame: (Frame) -> Unit,
+    held: Boolean = false,
     private val onEvent: (Event) -> Unit,
 ) : Closeable {
 
@@ -37,6 +38,8 @@ class ShellCapture(
     @Volatile private var stream: AdbStream? = null
     @Volatile var lastError: String? = null
         private set
+    @Volatile private var held = held
+    private val wake = Object()
 
     private val worker = thread(isDaemon = true, name = "ShellCapture") { run() }
 
@@ -44,11 +47,15 @@ class ShellCapture(
         var attempt = 0
         while (!closed) {
             try {
-                onEvent(Event.CONNECTING)
-                val d = Dadb.create(HOST, PORT, keys(), CONNECT_TIMEOUT_MS, 0)
-                dadb = d
-                // Clean up copies left over from a previous run.
+                val d = dadb ?: connect()
+                // Clean up copies left over from a previous run, or the one just held.
+                runCatching { stream?.close() }
+                stream = null
                 runCatching { d.shell("pkill -f ${Grabber::class.java.name}") }
+                if (held) {
+                    waitWhileHeld()
+                    continue
+                }
                 val cmd = "CLASSPATH=$apk app_process / ${Grabber::class.java.name} " +
                     "$W $H $FPS ${size.first} ${size.second}"
                 val s = d.open("exec:$cmd")
@@ -56,7 +63,7 @@ class ShellCapture(
                 val src = s.source
                 var buf = ByteArray(W * H * 4)
                 var announced = false
-                while (!closed) {
+                while (!closed && !held) {
                     if (src.readInt() != Grabber.MAGIC) throw IOException("frame stream corrupted")
                     val w = src.readInt()
                     val h = src.readInt()
@@ -68,6 +75,8 @@ class ShellCapture(
                 }
             } catch (e: Exception) {
                 if (closed) break
+                // Held: the stream was closed on purpose, the connection stays.
+                if (held) continue
                 lastError = e.message ?: e.javaClass.simpleName
                 Log.w(TAG, "capture: $lastError", e)
                 onEvent(Event.FAILED)
@@ -77,6 +86,27 @@ class ShellCapture(
             }
         }
         cleanup()
+    }
+
+    private fun connect(): Dadb {
+        onEvent(Event.CONNECTING)
+        return Dadb.create(HOST, PORT, keys(), CONNECT_TIMEOUT_MS, 0).also { dadb = it }
+    }
+
+    /**
+     * Holds the capture (true) or lets it go on. While held no grabber runs and the screen isn't touched: on a Yandex
+     * TV any capture of the screen freezes video that the chip's decoder draws on its own (VK Video, SmartTube), so
+     * a pause that needs no picture (the TV asleep, an app with a scene) holds it. The connection stays for [query].
+     */
+    fun hold(on: Boolean) {
+        if (held == on) return
+        held = on
+        if (on) runCatching { stream?.close() }
+        synchronized(wake) { wake.notifyAll() }
+    }
+
+    private fun waitWhileHeld() = synchronized(wake) {
+        while (held && !closed) wake.wait()
     }
 
     private fun keys(): AdbKeyPair {
@@ -100,6 +130,7 @@ class ShellCapture(
     override fun close() {
         closed = true
         cleanup()
+        synchronized(wake) { wake.notifyAll() }
     }
 
     companion object {

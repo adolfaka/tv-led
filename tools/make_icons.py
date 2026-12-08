@@ -3,9 +3,9 @@
 and the logo files for the README (docs/assets).
 
 The logo is "Halo": a dark screen in the glow of an LED strip, in the "Ice" colors.
-The banner's "TV LED" is Space Grotesk Bold, and the Russian banner's "Подсветка ТВ" is Inter Bold
-(Space Grotesk has no Cyrillic); both SIL OFL 1.1. The text is turned into outlines so the banners
-stay vector drawables. The fonts are downloaded once into tools/.cache/.
+The banner's "TV LED" is Space Grotesk Bold (SIL OFL 1.1), the same in every language, as the app's name.
+The text is turned into outlines so the banner stays a vector drawable. The font is downloaded once into
+tools/.cache/.
 
     python3 -m venv .venv && .venv/bin/pip install fonttools pillow
     .venv/bin/python tools/make_icons.py
@@ -24,7 +24,6 @@ RES = ROOT / "app/src/main/res"
 DOCS = ROOT / "docs/assets"
 FONTS = {
     "SpaceGrotesk-Bold.ttf": "https://fonts.gstatic.com/s/spacegrotesk/v22/V8mQoQDjQSkFtoMM3T6r8E7mF71Q-gOoraIAEj4PVksj.ttf",
-    "Inter-Bold.ttf": "https://fonts.gstatic.com/s/inter/v20/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYMZg.ttf",
 }
 
 GROUND = "0B0C10"
@@ -32,10 +31,9 @@ SCREEN = "06070A"
 LEFT = "7DD3FC"    # ice blue
 RIGHT = "8B5CF6"   # violet
 BOTTOM = "C4B5FD"  # lavender
-# (text, font, res folder, docs file): the English banner, and the Russian one for TVs in Russian.
+# (text, font, res folder, docs file): one banner for every language.
 BANNERS = [
     ("TV LED", "SpaceGrotesk-Bold.ttf", "drawable", "banner.svg"),
-    ("Подсветка ТВ", "Inter-Bold.ttf", "drawable-ru", "banner-ru.svg"),
 ]
 
 VECTOR = '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n    xmlns:aapt="http://schemas.android.com/aapt"\n'

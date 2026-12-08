@@ -21,13 +21,15 @@ enum class StopAction(@StringRes val title: Int, @StringRes val hint: Int) {
 
 /**
  * The light scene to turn on while the backlight is paused (an HDMI input, standby).
- * [scene] is the Yandex scene id, null means "do what On stop says".
+ * [scene] is the Yandex scene id; [whiteK] a white light of that temperature instead; neither (AS_STOP) means
+ * "do what On stop says". A light with [Lamp.ownScenes] gets TV LED's own version of each (`service/LocalScenes`).
  *
  * The list is what a Yandex LED strip accepts (it reports its scenes at start, see
  * `lamp …: scenes=[…]` in the log). It has no "sunset": Yandex refuses that one for the strip.
  */
-enum class PauseScene(@StringRes val title: Int, val scene: String?) {
+enum class PauseScene(@StringRes val title: Int, val scene: String?, val whiteK: Int? = null) {
     AS_STOP(R.string.scene_as_stop, null),
+    WHITE(R.string.scene_white, null, whiteK = 4000),
     GAMING(R.string.scene_gaming, "gaming"),
     NIGHT(R.string.scene_night, "night"),
     CANDLE(R.string.scene_candle, "candle"),
@@ -65,19 +67,81 @@ enum class DarkMode(@StringRes val title: Int, @StringRes val hint: Int, val gam
 /** A light in TV LED's Matter fabric: its node, the endpoint with color, and whether it takes hue and saturation. */
 data class MatterLight(val node: Long, val endpoint: Int, val hs: Boolean)
 
-/** A chosen light. With [matter], colors go to it over the LAN; scenes and the rest still go through Yandex. */
-data class Lamp(val id: String, val name: String, val zone: Zone = Zone.ALL, val matter: MatterLight? = null)
+/**
+ * A chosen light. [id] is its Yandex id, or [MATTER_ONLY] and its node for one not in Yandex. With [matter], its
+ * colors go over the LAN ([viaMatter]) unless the person sent them through the cloud ([cloudColors]); its pause
+ * scenes are Yandex's own, through the cloud, unless TV LED plays its own over the LAN ([ownScenes]).
+ */
+data class Lamp(
+    val id: String,
+    val name: String,
+    val zone: Zone = Zone.ALL,
+    val matter: MatterLight? = null,
+    /** On Matter but in Yandex too: colors through the cloud anyway (the person's choice). */
+    val cloudColors: Boolean = false,
+    /** On Matter and in Yandex: TV LED's own scenes over the LAN rather than Yandex's through the cloud. */
+    val localScenes: Boolean = false,
+    /** In the backlight. One taken out stays known, with its zone and its Matter link. */
+    val active: Boolean = true,
+) {
+    /** On Matter only, not in Yandex. */
+    val matterOnly: Boolean get() = id.startsWith(MATTER_ONLY)
+
+    /** In Yandex: reachable through the cloud. */
+    val inYandex: Boolean get() = !matterOnly
+
+    /** Colors, off and restore go over Matter, not through the cloud. */
+    val viaMatter: Boolean get() = matter != null && (matterOnly || !cloudColors)
+
+    /** Pause scenes are TV LED's own, played over Matter; otherwise Yandex's, through the cloud. */
+    val ownScenes: Boolean get() = viaMatter && (matterOnly || localScenes)
+}
+
+/** The id prefix of a light on Matter only: "matter:" and its node in hex. */
+const val MATTER_ONLY = "matter:"
+
+fun matterOnlyId(m: MatterLight) = MATTER_ONLY + m.node.toString(16)
 
 /**
- * The chosen lights as Yandex has them now ([found]: id → name): current names, and none that were
- * deleted there. A light removed and added again comes back with a new id, and the old one would
- * otherwise stay chosen, hidden from the list and failing every command sent with it.
+ * Whether the backlight needs a Yandex key: for a light whose colors go through the cloud, or with no lights at all
+ * where Matter can't run (lights then only come from Yandex). Yandex's scenes on a Matter light need it too, but
+ * without it that light plays TV LED's own.
  */
-fun Settings.withLights(found: Map<String, String>): Settings =
-    copy(lamps = lamps.mapNotNull { l -> found[l.id]?.let { l.copy(name = it) } })
+fun Settings.needsKey(matterSupported: Boolean): Boolean = chosen.any { !it.viaMatter } || (chosen.isEmpty() && !matterSupported)
+
+/** The lights in the backlight. */
+val Settings.chosen: List<Lamp> get() = lamps.filter { it.active }
+
+/** A known light, in the backlight or not. */
+fun Settings.lamp(id: String): Lamp? = lamps.firstOrNull { it.id == id }
+
+/** [transform] applied to the known light [id]. */
+fun Settings.withLamp(id: String, transform: (Lamp) -> Lamp): Settings = copy(lamps = lamps.map { if (it.id == id) transform(it) else it })
+
+/**
+ * The chosen lights as Yandex has them now ([found]: id → name), with current names. A light no longer in Yandex
+ * (deleted there, or removed and added again with a new id) moves to [Settings.gone]: it gets no commands, and the
+ * person sees it and removes it. One that shows up again comes back.
+ */
+fun Settings.withLights(found: Map<String, String>): Settings {
+    val (here, missing) = lamps.partition { it.id in found || it.matterOnly }
+    val (back, still) = gone.partition { it.id in found }
+    // One on Matter still works without Yandex: it stays, as a light on Matter alone, in the backlight or not.
+    val (kept, lost) = (missing + still).partition { it.matter != null }
+    val alone = kept.map { it.copy(id = matterOnlyId(it.matter!!), cloudColors = false, localScenes = false) }
+        .filter { a -> here.none { it.id == a.id } }.distinctBy { it.id }
+    return copy(
+        lamps = (here + back).map { l -> found[l.id]?.let { l.copy(name = it) } ?: l } + alone,
+        // One out of the backlight, with nothing to keep, just goes.
+        gone = lost.filter { it in still || it.active },
+    )
+}
 
 data class Settings(
+    /** The known lights: those in the backlight ([chosen]) and those taken out of it. */
     val lamps: List<Lamp> = emptyList(),
+    /** Chosen lights no longer in Yandex: kept, and shown, until the person removes them. */
+    val gone: List<Lamp> = emptyList(),
     val minBrightness: Int = 5,
     val maxBrightness: Int = 100,
     val saturation: Int = 130,
@@ -100,6 +164,11 @@ data class Settings(
     val nightMax: Int? = null,
     /** Apps with a scene of their own: while one is on screen the backlight pauses on its scene (package → scene). */
     val appScenes: Map<String, PauseScene> = emptyMap(),
+    /**
+     * A light TV LED joined over Bluetooth that isn't tied to a chosen light yet: once it shows up in Yandex (shared
+     * there from TV LED, it gets a new id), the person ties it to that light on the Matter screen.
+     */
+    val newMatter: MatterLight? = null,
     val nightFrom: Int = 23,
     val nightTo: Int = 7,
 )

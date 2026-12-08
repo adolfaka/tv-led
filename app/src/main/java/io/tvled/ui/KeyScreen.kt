@@ -30,14 +30,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -128,8 +136,12 @@ fun KeyScreen(vm: AppViewModel, openLamps: () -> Unit) {
                     }
                 }
                 if (hasToken) {
-                    OutlinedButton(onClick = vm::removeKey) {
-                        Icon(Icons.Default.Delete, null, Modifier.size(18.dp)); HGap(8); Text(stringResource(R.string.key_remove))
+                    // The key is a chore to get again: the first press only asks.
+                    var asking by remember { mutableStateOf(false) }
+                    LaunchedEffect(asking) { if (asking) { delay(4_000); asking = false } }
+                    OutlinedButton(onClick = { if (asking) { asking = false; vm.removeKey() } else asking = true }) {
+                        Icon(Icons.Default.Delete, null, Modifier.size(18.dp)); HGap(8)
+                        Text(stringResource(if (asking) R.string.key_remove_confirm else R.string.key_remove), color = if (asking) Bad else Color.Unspecified)
                     }
                 }
             }
@@ -142,7 +154,7 @@ fun KeyScreen(vm: AppViewModel, openLamps: () -> Unit) {
 }
 
 @Composable
-private fun Step(n: Int, text: String) {
+internal fun Step(n: Int, text: String) {
     Row(Modifier.padding(vertical = 5.dp), verticalAlignment = Alignment.Top) {
         Box(
             Modifier.size(26.dp).clip(CircleShape).background(Color(0x22FFFFFF)),
@@ -177,6 +189,7 @@ private fun TokenField(onSubmit: (String) -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
+    val moves = LocalFocusManager.current
     LaunchedEffect(Unit) { runCatching { focus.requestFocus(); keyboard?.show() } }
     Row(verticalAlignment = Alignment.CenterVertically) {
         BasicTextField(
@@ -190,6 +203,15 @@ private fun TokenField(onSubmit: (String) -> Unit) {
             modifier = Modifier.weight(1f)
                 .focusRequester(focus)
                 .onFocusChanged { focused = it.isFocused }
+                // One line: ▲ ▼ would only move the cursor; on a remote they leave the field.
+                .onPreviewKeyEvent { e ->
+                    if (e.type != KeyEventType.KeyDown) false
+                    else when (e.key) {
+                        Key.DirectionDown -> moves.moveFocus(FocusDirection.Down)
+                        Key.DirectionUp -> moves.moveFocus(FocusDirection.Up)
+                        else -> false
+                    }
+                }
                 .clip(RoundedCornerShape(12.dp))
                 .background(Panel)
                 .border(2.dp, if (focused) Accent else Line, RoundedCornerShape(12.dp))

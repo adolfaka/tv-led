@@ -49,7 +49,7 @@ internal object Html {
 
     private val RU = Texts(
         lang = "ru",
-        title = "Подсветка ТВ — ключ Яндекса",
+        title = "TV LED — ключ Яндекса",
         heading = "Ключ Яндекса для подсветки",
         intro = "Телевизор управляет светильниками через API умного дома Яндекса. Нужен OAuth-токен с правами на умный дом.",
         haveToken = "<b>Уже есть токен?</b> Вставьте его ниже и нажмите «Отправить».",
@@ -66,6 +66,86 @@ internal object Html {
         doneHint = "Можно закрыть страницу и продолжить на телевизоре.",
         notFound = "Не найдено",
         expired = "Код устарел. Откройте новый на телевизоре.",
+    )
+
+    /** The words of the page for a new light's code and Wi-Fi. */
+    class WifiTexts(
+        val title: String,
+        val heading: String,
+        val intro: String,
+        val code: String,
+        val codeHint: String,
+        val ssid: String,
+        val password: String,
+        val show: String,
+        val passwordHint: String,
+        val send: String,
+        val privacy: String,
+    )
+
+    private val WIFI_EN = WifiTexts(
+        title = "TV LED: a new light",
+        heading = "A new light over Bluetooth",
+        intro = "The TV connects the light and gives it your Wi-Fi. Type its code and the Wi-Fi password here, then watch the TV.",
+        code = "The light's code",
+        codeHint = "11 digits from its box or manual, like 1234-567-8901. You can also type it on the TV.",
+        ssid = "Wi-Fi network (2.4 GHz)",
+        password = "Wi-Fi password",
+        show = "Show",
+        passwordHint = "Your password manager can fill it in: tap the field.",
+        send = "Send to the TV",
+        privacy = "The code and the password only go to your TV on your home network; the TV gives the password to the light and doesn't keep it. The page works for 5 minutes.",
+    )
+
+    private val WIFI_RU = WifiTexts(
+        title = "TV LED — новый светильник",
+        heading = "Новый светильник по Bluetooth",
+        intro = "Телевизор подключит светильник и передаст ему ваш Wi-Fi. Введите здесь его код и пароль от Wi-Fi, а дальше смотрите на телевизор.",
+        code = "Код светильника",
+        codeHint = "11 цифр с коробки или из инструкции, например 1234-567-8901. Можно ввести и на телевизоре.",
+        ssid = "Сеть Wi-Fi (2,4 ГГц)",
+        password = "Пароль Wi-Fi",
+        show = "Показать",
+        passwordHint = "Пароль может подставить менеджер паролей: нажмите на поле.",
+        send = "Отправить на телевизор",
+        privacy = "Код и пароль уходят только на ваш телевизор в домашней сети; телевизор передаёт пароль светильнику и не хранит его. Страница работает 5 минут.",
+    )
+
+    private val wifiText: WifiTexts get() = if (Locale.getDefault().language == "ru") WIFI_RU else WIFI_EN
+
+    /**
+     * The form for a new light: its code, the Wi-Fi network ([ssid] filled in) and its password. The fields are
+     * marked as a login (network, password), so the phone's password manager offers to fill them.
+     */
+    fun wifiForm(error: String?, ssid: String): ByteArray {
+        val t = text
+        val w = wifiText
+        return page(
+            t.copyTitle(w.title),
+            """
+<h1>${w.heading}</h1>
+<p class="mut">${w.intro}</p>
+${if (error != null) """<div class="msg err">${esc(error)}</div>""" else ""}
+<form class="card" method="post">
+<label for="code">${w.code}</label>
+<input id="code" name="code" inputmode="numeric" placeholder="0000-000-0000" autocomplete="off" maxlength="26" oninput="var d=this.value.replace(/\D/g,'').slice(0,21),o='';for(var i=0;i&lt;d.length;i++){if(i==4||i==7||i==11||i==16)o+='-';o+=d[i]}this.value=o">
+<p class="mut">${w.codeHint}</p>
+<label for="ssid" style="margin-top:14px">${w.ssid}</label>
+<input id="ssid" name="ssid" value="${esc(ssid)}" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="32" required>
+<label for="password" style="margin-top:14px">${w.password}</label>
+<input id="password" name="password" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" maxlength="64">
+<label style="font-weight:400;margin-top:8px"><input type="checkbox" style="width:auto;margin-right:8px" onchange="document.getElementById('password').type=this.checked?'text':'password'">${w.show}</label>
+<p class="mut">${w.passwordHint}</p>
+<button type="submit">${w.send}</button>
+<p class="mut">${w.privacy}</p>
+</form>
+"""
+        ).toByteArray()
+    }
+
+    private fun Texts.copyTitle(title: String) = Texts(
+        lang, title, heading, intro, haveToken, noToken, step1, step2, step3, getToken, tokenShown, tokenLabel, send,
+        privacy, done, doneHint, notFound, expired,
     )
 
     val text: Texts get() = if (Locale.getDefault().language == "ru") RU else EN

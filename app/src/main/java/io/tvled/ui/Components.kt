@@ -19,11 +19,14 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -49,6 +52,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Icon
@@ -67,12 +71,44 @@ import io.tvled.engine.LightValue
 private val rowShape @Composable get() = ListItemDefaults.shape(RoundedCornerShape(14.dp))
 
 @Composable
-fun SectionTitle(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text.uppercase(),
-        style = MaterialTheme.typography.labelMedium,
-        color = Muted,
-        modifier = modifier.padding(start = 16.dp, top = 18.dp, bottom = 6.dp),
+fun SectionTitle(text: String, modifier: Modifier = Modifier, note: String? = null) {
+    Row(modifier.padding(start = 16.dp, top = 18.dp, bottom = 6.dp), verticalAlignment = Alignment.Bottom) {
+        Text(text.uppercase(), style = MaterialTheme.typography.labelMedium, color = Muted)
+        // A note beside it, quieter: whom the section is for.
+        if (note != null) Text(
+            "  ·  $note", style = MaterialTheme.typography.labelMedium, color = Muted.copy(alpha = Muted.alpha * 0.6f),
+        )
+    }
+}
+
+/** A row that opens the rows under it (OK): its [value] sums them up. */
+@Composable
+fun ExpandRow(
+    title: String,
+    value: String,
+    hint: String?,
+    open: Boolean,
+    leading: @Composable () -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ListItem(
+        selected = false,
+        onClick = onClick,
+        shape = rowShape,
+        modifier = modifier,
+        headlineContent = { Text(title) },
+        leadingContent = { Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) { leading() } },
+        supportingContent = hint?.let { { Text(it, color = LocalContentColor.current.copy(alpha = 0.65f)) } },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(value, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(end = 4.dp))
+                Icon(
+                    if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, null,
+                    Modifier.size(22.dp), tint = LocalContentColor.current.copy(alpha = 0.5f),
+                )
+            }
+        },
     )
 }
 
@@ -108,38 +144,60 @@ fun ValueRow(
     value: String,
     hint: String? = null,
     modifier: Modifier = Modifier,
+    leading: (@Composable () -> Unit)? = null,
+    canDown: Boolean = true,
+    canUp: Boolean = true,
     onStep: (Int) -> Unit,
 ) {
     ListItem(
         selected = false,
-        onClick = { onStep(+1) },
+        onClick = { onStep(if (canUp || !canDown) +1 else -1) },
         shape = rowShape,
         modifier = modifier.stepKeys(onStep),
         headlineContent = { Text(title) },
+        leadingContent = leading?.let { { Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) { it() } } },
         supportingContent = hint?.let { { Text(it, color = LocalContentColor.current.copy(alpha = 0.65f)) } },
-        trailingContent = { Stepper(value) },
+        trailingContent = { Stepper(value, canDown, canUp) },
     )
 }
 
 /** A switch row. */
 @Composable
-fun ToggleRow(title: String, checked: Boolean, hint: String? = null, onToggle: (Boolean) -> Unit) {
+fun ToggleRow(
+    title: String,
+    checked: Boolean,
+    hint: String? = null,
+    leading: (@Composable () -> Unit)? = null,
+    onToggle: (Boolean) -> Unit,
+) {
     ListItem(
         selected = false,
         onClick = { onToggle(!checked) },
         shape = rowShape,
         headlineContent = { Text(title) },
+        leadingContent = leading?.let { { Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) { it() } } },
         supportingContent = hint?.let { { Text(it, color = LocalContentColor.current.copy(alpha = 0.65f)) } },
         trailingContent = { Pill(checked) },
     )
 }
 
+/**
+ * ◀ value ▶. An arrow that leads nowhere (the end of a range) fades. The value takes at most a third of the row or
+ * so, and wraps rather than squeeze the setting's name.
+ */
 @Composable
-fun Stepper(value: String) {
+fun Stepper(value: String, canDown: Boolean = true, canUp: Boolean = true) {
+    val c = LocalContentColor.current
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, null, Modifier.size(22.dp), tint = LocalContentColor.current.copy(alpha = 0.5f))
-        Text(value, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 4.dp))
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(22.dp), tint = LocalContentColor.current.copy(alpha = 0.5f))
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, null, Modifier.size(22.dp), tint = c.copy(alpha = if (canDown) 0.5f else 0.12f))
+        Text(
+            value,
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.End,
+            maxLines = 2,
+            modifier = Modifier.padding(horizontal = 4.dp).widthIn(max = 180.dp),
+        )
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(22.dp), tint = c.copy(alpha = if (canUp) 0.5f else 0.12f))
     }
 }
 
