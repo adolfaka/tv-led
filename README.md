@@ -24,7 +24,7 @@ No extra hardware, no root. Open source. Built with Claude Code.
 - **Dark scenes your way.** *Dim* fades the light with the picture, *Soften* keeps dark scenes glowing,
   *Turn off* switches the lights off on a black screen.
 - **Smart pauses.** Switch to a game console on HDMI, and the strip turns to its *Gaming* scene. Turn the TV off,
-  and it goes to *Night*. Play video that can't be captured (SmartTube and the like), and it goes to the scene you
+  and it goes to *Night*. Play video that can't be captured (DRM-protected films and the like), and it goes to the scene you
   picked for that. All scenes are yours to pick (or *Same as on stop*), and the backlight comes back by itself when
   you're back in apps.
 - **Puts things back.** Stop the backlight, and the lights return to the color they had, turn off, or keep the
@@ -130,19 +130,24 @@ build the app with `-PmatterLocal`.
 
 ## Settings
 
+The settings are the same for all the chosen lights. Each row shows what it gives: a small glow of the light, the
+brightness range, a fade or a motion, or the scene playing. Change a scene with ◀ ▶ and the lights play it
+for 10 seconds; change a brightness, the saturation, the white balance or the speed while the backlight is off and
+they show it on a sample color for a few seconds. Then they go back as they were.
+
 | Setting | What it does |
 |---|---|
-| Brightness: minimum / maximum | The range the lights use, from the darkest to the brightest scene. |
+| Brightness | The range the lights use, as *min–max %*. OK opens *Minimum* (dark scenes), *Maximum* (bright scenes) and *At night*. |
 | Dark scenes | *Dim*, *Soften* or *Turn off* on a black screen. |
-| Night brightness | At night the lights are no brighter than 70, 50, 30 or 15%. *Night: from* / *until* set the hours (23:00 to 7:00 by default). *Off* by default. |
+| Brightness › At night | At night the lights are no brighter than 70, 50, 30 or 15%. *Night: from* / *until* set the hours (23:00 to 7:00 by default). *Off* by default. |
 | Saturation | ×0.8 to ×2.0: higher makes colors richer. |
 | White balance | Warmer or cooler, 3 steps each way: if white looks bluish on your lights, go warmer. |
 | Reaction | *Fast* (about 0.5 s), *Normal* (0.8 s) or *Smooth* (1.5 s, the softest transitions). |
-| On stop | *Restore* the lights, *Turn off* or *Keep last color*. |
-| On HDMI (PS5) | The scene while an HDMI input is on screen. *Gaming* by default. |
+| On stop | *Restore* the lights, *Turn off* or *Keep color*. |
+| On an HDMI input | The scene while an HDMI input is on screen. *Gaming* by default. |
 | When the TV sleeps | The scene while the TV is off. *Night* by default. |
-| On protected video | The scene while an app's video can't be captured (SmartTube, DRM): after 10 s of fully black frames. *Night* by default; *Like dark scenes* means no pause. |
-| Apps | A scene of its own for an app: while it's on screen the backlight pauses on that scene (SmartTube on *Romance*, say). Only on TVs where capture goes through the TV's debugging (Yandex TVs). |
+| On protected video | The scene while an app's video can't be captured (DRM): after 10 s of fully black frames. *Night* by default; *Like dark scenes* means no pause. |
+| Apps | A scene of its own for an app: while it's on screen the backlight pauses on that scene (VK Video on *Romance*, say) and doesn't capture the screen at all, so the app's video can't freeze. Only on TVs where capture goes through the TV's debugging (Yandex TVs). |
 | Start with the TV | Turns the backlight on after the TV starts (on TVs with a screen capture dialog it needs *Display over other apps*). |
 | Updates | The version, and what the last check found. OK installs a downloaded update, or checks right away. |
 
@@ -167,18 +172,23 @@ speaks [Matter](https://csa-iot.org/all-solutions/matter/) over Wi-Fi (the Yande
 from the TV directly, over your home network: they change sooner and more smoothly. Scenes and whites still go
 through Yandex, and if the light doesn't answer over Matter, colors go through the cloud for 30 seconds.
 
-TV LED joins a light that another Matter app already controls, as one more admin of it; the light stays in Yandex
-with its scenes. Yandex can't open a pairing window for another app, so the light must first be added over Matter
-to an app that can: Google Home, Apple Home, Home Assistant, or Google's CHIPTool (the Matter SDK's test app, which
-runs on the TV itself and adds the light over Bluetooth). Then:
+TV LED becomes one of the light's Matter admins; the light stays in Yandex with its scenes. Yandex can't open a
+pairing window for another app, so TV LED adds the light itself, over Bluetooth, and then gives Yandex a code:
 
-1. In that app, open a pairing window for the light (*Share* / *Multi-admin*): it gives an 11-digit code.
-2. On the TV: *Lights* → *Matter* → the light → type the code → *Connect* (up to two minutes).
-3. *Code for another app* opens a window from TV LED in turn, for 3 minutes: that's how to add the light to Yandex
-   or anywhere else afterwards. *Disconnect* takes TV LED off the light.
+1. In *Дом с Алисой*, delete the light, then reset it, as its manual says.
+2. On the TV: *Lights* → *New light over Bluetooth* → *Start*. Scan the QR code with a phone to send the light's
+   Matter code and your Wi-Fi (2.4 GHz) to the TV, or type them with the remote. TV LED finds the light, gives it
+   the Wi-Fi and joins it (up to three minutes).
+3. Add the light to Yandex with the code TV LED shows (*Add device* → *Matter*). Once it shows up in Yandex, pick it
+   in the list: from then on it's one light, in Yandex and on Matter.
+
+A light that another Matter app already controls (Google Home, Apple Home, Home Assistant) joins with an 11-digit
+code from that app's pairing window: the light in *Lights* → *Connect over Matter…*. Each light's card shows both
+connections and lets you choose how colors and pause scenes go; *Code for another app* opens a window from TV LED
+for 15 minutes.
 
 TV LED trusts the code you typed and doesn't check the light's maker certificate (it has no list of them). Matter
-needs a TV with an ARM processor (nearly all of them); elsewhere the *Matter* button doesn't show.
+needs a TV with an ARM processor (nearly all of them); elsewhere TV LED shows no Matter options.
 
 ## What it can't do
 
@@ -186,9 +196,15 @@ needs a TV with an ARM processor (nearly all of them); elsewhere the *Matter* bu
   through Yandex's servers, so colors change a couple of times a second, not every frame. Great for mood, not for
   strobe effects.
 - **No colors from HDMI or protected video.** The TV doesn't pass an HDMI picture (a console, a set-top box) or
-  DRM-protected video (SmartTube, some films in streaming apps) to screen capture. On HDMI the strip turns to the
+  DRM-protected video (some films in streaming apps) to screen capture. On HDMI the strip turns to the
   scene you picked; on protected video it does too, after 10 seconds of fully black frames, and the backlight comes
   back as soon as a picture does.
+- **Some apps' video freezes while the screen is captured** (VK Video on Yandex TVs). Their video goes from the
+  chip's decoder straight to the screen, and any capture (ours, a screenshot, a screen recording) stops it. Give such
+  apps a scene in *Apps*: while they're on screen TV LED doesn't touch the screen.
+- **SmartTube: turn on its Ambilight fix.** Out of the box its video freezes too. In SmartTube open *Settings →
+  Player → Developer options* and turn on *Ambilight/Aspect ratio/Video scale/Screenshots fix*: the app then draws
+  video itself, it plays smoothly and its colors reach the lights. If 4K or 60 fps stutters after that, pick 1080p.
 - **Yandex Smart Home lights only.** Other systems (Philips Hue, Home Assistant, WLED) aren't supported yet.
 
 ## How it works
@@ -201,7 +217,9 @@ needs a TV with an ARM processor (nearly all of them); elsewhere the *Matter* bu
   blue and gray walls don't wash it out. Frames are smoothed, and a command only goes out when the color changed
   enough to be seen.
 - **Pauses.** Every 2 seconds the app reads `dumpsys tv_input`: when the main TV input session is on a hardware HDMI
-  port, it pauses and sends the HDMI scene. Screen on and off come from Android's broadcasts.
+  port, it pauses and sends the HDMI scene. When some app has a scene in *Apps*, the app on screen is read every
+  0.5 seconds (`dumpsys activity activities`), and the screen isn't captured while that app is on it. Screen on and
+  off come from Android's broadcasts.
 - **Lights.** Commands go to the [Yandex Smart Home API](https://yandex.ru/dev/dialogs/smart-home/doc/concepts/platform-protocol.html)
   (`api.iot.yandex.net`); colors for a light on Matter go to it directly, through the
   [Matter SDK](https://github.com/project-chip/connectedhomeip)'s Android controller (Level Control and Color Control
@@ -248,7 +266,7 @@ resulting colors go to Yandex.
 - The TV's own ADB through [dadb](https://github.com/mobile-dev-inc/dadb) (Apache 2.0); the mirroring trick from
   [scrcpy](https://github.com/Genymobile/scrcpy) (Apache 2.0). QR codes by [ZXing](https://github.com/zxing/zxing)
   (Apache 2.0). Matter through the [Matter SDK](https://github.com/project-chip/connectedhomeip) (Apache 2.0).
-- The banners' lettering: [Space Grotesk](https://fonts.google.com/specimen/Space+Grotesk) and, in Russian, [Inter](https://rsms.me/inter/) (both SIL OFL 1.1).
+- The banner's lettering: [Space Grotesk](https://fonts.google.com/specimen/Space+Grotesk) (SIL OFL 1.1).
 - Not affiliated with Yandex, Philips or Sony. Yandex, Alice and PlayStation are trademarks of their owners;
   Ambilight is a trademark of Philips.
 

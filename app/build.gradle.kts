@@ -37,6 +37,9 @@ android {
             ?: error("appVersion must look like 1.2.3, not $version")
         versionCode = major * 10_000 + minor * 100 + patch
         versionName = version
+        // -Pdemo: made-up lights in Yandex and on Matter, to try every screen without touching real ones
+        // (settings of their own; no requests to Yandex, no Matter SDK). Never released.
+        buildConfigField("boolean", "DEMO", (findProperty("demo") != null).toString())
     }
 
     buildTypes {
@@ -51,7 +54,10 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     lint {
         // CI runs lintDebug: an error or a warning fails it. What's switched off and why: app/lint.xml.
         warningsAsErrors = true

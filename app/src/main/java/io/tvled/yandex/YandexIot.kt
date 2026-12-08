@@ -38,8 +38,21 @@ data class LampCommand(
     val scene: String? = null,
 )
 
+/** The lights in Yandex: [YandexIot] for real, [io.tvled.demo.DemoYandex] in a demo build. Blocking. */
+interface YandexApi {
+    /** The account's color lights. Throws [YandexIot.HttpError] or another IOException. */
+    fun lights(): List<Light>
+
+    fun send(commands: List<LampCommand>)
+
+    companion object {
+        /** The client for [token]: made-up lights in a demo build. */
+        fun of(token: String): YandexApi = if (io.tvled.BuildConfig.DEMO) io.tvled.demo.DemoYandex else YandexIot(token)
+    }
+}
+
 /** A blocking client for the Yandex IoT API (https://yandex.ru/dev/dialogs/smart-home/doc/concepts/platform-protocol). */
-class YandexIot(private val token: String) {
+class YandexIot(private val token: String) : YandexApi {
 
     /** [retryAfterMs]: how long Yandex asked to wait (its Retry-After header), if it said. */
     class HttpError(val code: Int, message: String, val retryAfterMs: Long? = null) : IOException(message) {
@@ -60,9 +73,9 @@ class YandexIot(private val token: String) {
     }
 
     /** The account's color lights (the ones that take HSV). */
-    fun lights(): List<Light> = YandexJson.parseLights(request("GET", "/user/info"))
+    override fun lights(): List<Light> = YandexJson.parseLights(request("GET", "/user/info"))
 
-    fun send(commands: List<LampCommand>) {
+    override fun send(commands: List<LampCommand>) {
         if (commands.isEmpty()) return
         request("POST", "/devices/actions", YandexJson.actionsBody(commands))
     }

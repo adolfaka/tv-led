@@ -17,7 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 
-enum class Screen { HOME, KEY, LAMPS, APPS, MATTER }
+enum class Screen { HOME, KEY, LAMPS, APPS }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -31,15 +31,23 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun AppRoot(vm: AppViewModel = viewModel()) {
     var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
-    BackHandler(enabled = screen != Screen.HOME) { screen = if (screen == Screen.MATTER) Screen.LAMPS else Screen.HOME }
+    // Back goes where the screen was opened from: the key screen opened from the lights goes back to them.
+    var from by rememberSaveable { mutableStateOf(Screen.HOME) }
+    // Back home, the focus goes to the row that opened the screen.
+    var back by rememberSaveable { mutableStateOf<Screen?>(null) }
+    BackHandler(enabled = screen != Screen.HOME) {
+        val to = from.takeIf { it != screen } ?: Screen.HOME
+        back = if (to == Screen.HOME) screen else null
+        screen = to
+        from = Screen.HOME
+    }
     Box(Modifier.fillMaxSize().background(Bg)) {
         Crossfade(targetState = screen, animationSpec = tween(220), label = "screen") { s ->
             when (s) {
-                Screen.HOME -> HomeScreen(vm) { screen = it }
+                Screen.HOME -> HomeScreen(vm, back) { screen = it }
                 Screen.KEY -> KeyScreen(vm, openLamps = { screen = Screen.LAMPS })
-                Screen.LAMPS -> LampsScreen(vm, openMatter = { screen = Screen.MATTER })
+                Screen.LAMPS -> LightsScreen(vm, openKey = { from = Screen.LAMPS; screen = Screen.KEY })
                 Screen.APPS -> AppsScreen(vm)
-                Screen.MATTER -> MatterScreen(vm)
             }
         }
     }

@@ -3,6 +3,40 @@
 Each version's section becomes the notes of its release on GitHub. Write it before you tag the version.
 Раздел каждой версии становится описанием её релиза на GitHub. Пишите его до метки версии.
 
+## 1.1.0
+
+- **Connect a brand-new Matter light over Bluetooth — no other app needed.** Reset the light, then send its code
+  and your Wi-Fi from a phone (point the camera at a QR code) or type them with the remote; TV LED connects it over
+  Bluetooth and can share it on to the Дом с Алисой app. Before, a light had to be paired in another Matter app
+  first. The Wi-Fi password goes only to the light and isn't saved.
+- **Use a light that's on Matter only, without Yandex.** Such a light needs no token: its colors go straight over
+  your home network, and TV LED plays its pause scenes itself.
+- **Pause scenes play on the Matter light directly, without the cloud.** The scene for a pause (HDMI, sleep, an
+  app) is played over your network, so it starts at once; flame scenes flicker gently.
+- **More light controls.** A brightness range (least in dark scenes, most in bright ones), a night limit over a
+  time window you set, color vividness, and white balance.
+- **HDMI inputs are spotted instantly on a Yandex TV.** TV LED reads the active input from the TV's firmware
+  directly, in-process, instead of asking over the debugging bridge, so a switch to HDMI (a console, say) pauses
+  the backlight sooner. Other TVs keep the previous way.
+- A redesigned *Lights* screen.
+
+---
+
+- **Подключение новой Matter-лампы по Bluetooth — без других приложений.** Сбросьте светильник, затем отправьте
+  его код и ваш Wi-Fi с телефона (наведите камеру на QR-код) или введите их пультом; TV LED подключит его по
+  Bluetooth и может поделиться им с приложением «Дом с Алисой». Раньше светильник нужно было сперва подключить в
+  другом приложении Matter. Пароль Wi-Fi уходит только в светильник и не сохраняется.
+- **Светильник только на Matter, без Яндекса.** Такому светильнику не нужен токен: цвета идут напрямую по домашней
+  сети, а сцены паузы TV LED проигрывает сам.
+- **Сцены паузы идут на Matter-светильник напрямую, без облака.** Сцена для паузы (HDMI, сон, приложение)
+  проигрывается по вашей сети и включается сразу; сцены-«огоньки» мягко мерцают.
+- **Больше настроек света.** Диапазон яркости (меньше в тёмных сценах, больше в ярких), ночной предел в заданном
+  промежутке времени, насыщенность цвета и баланс белого.
+- **Вход HDMI распознаётся мгновенно на телевизоре Яндекса.** TV LED читает активный вход прямо из прошивки, внутри
+  процесса, а не спрашивает через отладочный мост, поэтому переключение на HDMI (например, на приставку) ставит
+  подсветку на паузу раньше. На других телевизорах — прежний способ.
+- Обновлённый экран «Светильники».
+
 ## 1.0.8
 
 - **Faster colors over Matter.** A light that speaks Matter over Wi-Fi (the Yandex LED strip does) can now take its

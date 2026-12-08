@@ -22,6 +22,9 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -45,6 +48,12 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import io.tvled.data.Settings
 import io.tvled.data.PauseScene
+import io.tvled.data.StopAction
+import io.tvled.service.Samples
+import io.tvled.service.Trial
+import io.tvled.data.chosen
+import io.tvled.data.needsKey
+import io.tvled.matter.Matter
 import io.tvled.data.Zone
 import io.tvled.data.step
 import io.tvled.data.stepOrOff
@@ -59,17 +68,25 @@ import android.widget.Toast
 private val MIN_OPTIONS = listOf(1, 3, 5, 10, 15, 20, 30, 40, 50)
 private val MAX_OPTIONS = listOf(20, 30, 40, 50, 60, 70, 80, 90, 100)
 private val SAT_OPTIONS = (8..20).map { it * 10 }
-private val NIGHT_OPTIONS = listOf(null, 70, 50, 30, 15)
+/** The night caps, dimmest first; null (off: no cap) is the brightest, at the right end. */
+private val NIGHT_OPTIONS = listOf(15, 30, 50, 70, null)
 
 @Composable
-fun HomeScreen(vm: AppViewModel, navigate: (Screen) -> Unit) {
+fun HomeScreen(vm: AppViewModel, back: Screen? = null, navigate: (Screen) -> Unit) {
     val st by vm.status.collectAsStateWithLifecycle()
     val s by vm.settings.collectAsStateWithLifecycle()
     val hasToken by vm.hasToken.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val mainButton = remember { FocusRequester() }
     val firstRow = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { mainButton.requestFocus() } }
+    val lightsRow = remember { FocusRequester() }
+    val appsRow = remember { FocusRequester() }
+    // The brightness rows under "Brightness": shut at first, open after a trip to another screen if they were.
+    var brightOpen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        val row = when (back) { Screen.KEY -> firstRow; Screen.LAMPS -> lightsRow; Screen.APPS -> appsRow; else -> mainButton }
+        runCatching { row.requestFocus() }.onFailure { runCatching { mainButton.requestFocus() } }
+    }
     val update by vm.update.collectAsStateWithLifecycle()
     val readyToast = stringResource(R.string.update_ready_toast)
     LaunchedEffect(update) {
@@ -138,63 +155,126 @@ fun HomeScreen(vm: AppViewModel, navigate: (Screen) -> Unit) {
                 stringResource(R.string.lights),
                 lampsSummary(s),
                 leading = { LampDots(st.zones, s) },
-                valueColor = if (s.lamps.isEmpty()) Accent else Color.Unspecified,
-                onClick = { navigate(if (hasToken) Screen.LAMPS else Screen.KEY) },
+                valueColor = if (s.chosen.isEmpty()) Accent else Color.Unspecified,
+                onClick = { navigate(if (hasToken || Matter.supported) Screen.LAMPS else Screen.KEY) },
+                modifier = Modifier.focusRequester(lightsRow),
             )
 
-            SectionTitle(stringResource(R.string.section_color))
-            ValueRow(stringResource(R.string.min_brightness), "${s.minBrightness}%", stringResource(R.string.min_brightness_hint)) { d ->
-                vm.update { it.copy(minBrightness = stepIn(MIN_OPTIONS, it.minBrightness, d)) }
+            // Everything here is for all the chosen lights at once.
+            SectionTitle(stringResource(R.string.section_color), note = stringResource(R.string.for_all_lights))
+            // Each change shows on the lights for a few seconds (Tryout), and its row's picture shows it too.
+            fun change(trial: Trial, transform: (Settings) -> Settings) {
+                vm.update(transform)
+                vm.tryOut(trial)
             }
-            ValueRow(stringResource(R.string.dark_scenes), stringResource(s.darkMode.title), stringResource(s.darkMode.hint)) { d ->
-                vm.update { it.copy(darkMode = it.darkMode.step(d)) }
-            }
-            ValueRow(stringResource(R.string.max_brightness), "${s.maxBrightness}%", stringResource(R.string.max_brightness_hint)) { d ->
-                vm.update { it.copy(maxBrightness = stepIn(MAX_OPTIONS, it.maxBrightness, d)) }
+            // Brightness: one row for the range; OK opens the minimum, the maximum and the night's cap under it.
+            ExpandRow(
+                stringResource(R.string.brightness),
+                stringResource(R.string.brightness_range, s.minBrightness, s.maxBrightness),
+                s.nightMax?.let { stringResource(R.string.brightness_night_hint, it) } ?: stringResource(R.string.brightness_hint),
+                open = brightOpen,
+                leading = { RangeBar(s.minBrightness, s.maxBrightness) },
+                onClick = { brightOpen = !brightOpen },
+            )
+            if (brightOpen) {
+                val sub = Modifier.padding(start = 24.dp)
+                ValueRow(
+                    stringResource(R.string.min_brightness), "${s.minBrightness}%", stringResource(R.string.min_brightness_hint), sub,
+                    leading = { Swatch(Samples.of(Trial.MIN_BRIGHTNESS, s).first()) },
+                    canDown = s.minBrightness > MIN_OPTIONS.first(), canUp = s.minBrightness < MIN_OPTIONS.last(),
+                ) { d ->
+                    // The minimum never goes above the maximum: raising it raises the maximum too.
+                    change(Trial.MIN_BRIGHTNESS) {
+                        val min = stepIn(MIN_OPTIONS, it.minBrightness, d)
+                        it.copy(minBrightness = min, maxBrightness = maxOf(it.maxBrightness, min))
+                    }
+                }
+                ValueRow(
+                    stringResource(R.string.max_brightness), "${s.maxBrightness}%", stringResource(R.string.max_brightness_hint), sub,
+                    leading = { Swatch(Samples.of(Trial.MAX_BRIGHTNESS, s).first()) },
+                    canDown = s.maxBrightness > MAX_OPTIONS.first(), canUp = s.maxBrightness < MAX_OPTIONS.last(),
+                ) { d ->
+                    // And lowering the maximum below the minimum takes the minimum down with it.
+                    change(Trial.MAX_BRIGHTNESS) {
+                        val max = stepIn(MAX_OPTIONS, it.maxBrightness, d)
+                        it.copy(maxBrightness = max, minBrightness = minOf(it.minBrightness, max))
+                    }
+                }
+                ValueRow(
+                    stringResource(R.string.night_brightness),
+                    s.nightMax?.let { "$it%" } ?: stringResource(R.string.night_off),
+                    if (s.nightMax != null) stringResource(R.string.night_hint, s.nightFrom, s.nightTo)
+                    else stringResource(R.string.night_off_hint),
+                    sub,
+                    leading = {
+                        val night = Samples.of(Trial.NIGHT_BRIGHTNESS, s).first()
+                        if (s.nightMax == null || night == null) Glyph(Glyphs.Moon, dim = true)
+                        else Glyph(Glyphs.Moon, bulb(night.brightness / 100f).copy(alpha = 1f))
+                    },
+                    canDown = s.nightMax != NIGHT_OPTIONS.first(), canUp = s.nightMax != null,
+                ) { d ->
+                    change(Trial.NIGHT_BRIGHTNESS) {
+                        val i = NIGHT_OPTIONS.indexOf(it.nightMax).let { i -> if (i < 0) NIGHT_OPTIONS.lastIndex else i }
+                        it.copy(nightMax = NIGHT_OPTIONS[(i + d).coerceIn(0, NIGHT_OPTIONS.lastIndex)])
+                    }
+                }
+                if (s.nightMax != null) {
+                    ValueRow(
+                        stringResource(R.string.night_from), "%02d:00".format(s.nightFrom), modifier = sub,
+                        leading = { Glyph(Glyphs.Clock, dim = true) },
+                    ) { d -> vm.update { it.copy(nightFrom = (it.nightFrom + d).mod(24)) } }
+                    ValueRow(
+                        stringResource(R.string.night_to), "%02d:00".format(s.nightTo), modifier = sub,
+                        leading = { Glyph(Glyphs.Clock, dim = true) },
+                    ) { d -> vm.update { it.copy(nightTo = (it.nightTo + d).mod(24)) } }
+                }
             }
             ValueRow(
-                stringResource(R.string.night_brightness),
-                s.nightMax?.let { "$it%" } ?: stringResource(R.string.night_off),
-                s.nightMax?.let { stringResource(R.string.night_hint, it, s.nightFrom, s.nightTo) }
-                    ?: stringResource(R.string.night_off_hint),
-            ) { d ->
-                vm.update { it.copy(nightMax = NIGHT_OPTIONS[(NIGHT_OPTIONS.indexOf(it.nightMax) + d).mod(NIGHT_OPTIONS.size)]) }
-            }
-            if (s.nightMax != null) {
-                ValueRow(stringResource(R.string.night_from), "%02d:00".format(s.nightFrom)) { d ->
-                    vm.update { it.copy(nightFrom = (it.nightFrom + d).mod(24)) }
-                }
-                ValueRow(stringResource(R.string.night_to), "%02d:00".format(s.nightTo)) { d ->
-                    vm.update { it.copy(nightTo = (it.nightTo + d).mod(24)) }
-                }
-            }
-            ValueRow(stringResource(R.string.saturation), "×%.1f".format(s.saturation / 100f), stringResource(R.string.saturation_hint)) { d ->
-                vm.update { it.copy(saturation = stepIn(SAT_OPTIONS, it.saturation, d)) }
-            }
-            ValueRow(stringResource(R.string.white_balance), whiteBalanceText(s.whiteBalance), stringResource(R.string.white_balance_hint)) { d ->
-                vm.update { it.copy(whiteBalance = (it.whiteBalance + d).coerceIn(-3, 3)) }
-            }
-            ValueRow(stringResource(R.string.speed), stringResource(s.speed.title), stringResource(s.speed.hint)) { d ->
-                vm.update { it.copy(speed = it.speed.step(d)) }
-            }
+                stringResource(R.string.dark_scenes), stringResource(s.darkMode.title), stringResource(s.darkMode.hint),
+                // The light fading from a bright scene to a dark one, as this setting has it.
+                leading = { FadeSwatch(Samples.of(Trial.MAX_BRIGHTNESS, s).first(), Samples.of(Trial.DARK_SCENES, s).first()) },
+            ) { d -> change(Trial.DARK_SCENES) { it.copy(darkMode = it.darkMode.step(d)) } }
+            ValueRow(
+                stringResource(R.string.saturation), "×%.1f".format(s.saturation / 100f), stringResource(R.string.saturation_hint),
+                leading = { Swatch(Samples.of(Trial.SATURATION, s).first()) },
+                canDown = s.saturation > SAT_OPTIONS.first(), canUp = s.saturation < SAT_OPTIONS.last(),
+            ) { d -> change(Trial.SATURATION) { it.copy(saturation = stepIn(SAT_OPTIONS, it.saturation, d)) } }
+            ValueRow(
+                stringResource(R.string.white_balance), whiteBalanceText(s.whiteBalance), stringResource(R.string.white_balance_hint),
+                leading = { Swatch(Samples.of(Trial.WHITE_BALANCE, s).first()) },
+                canDown = s.whiteBalance > -3, canUp = s.whiteBalance < 3,
+            ) { d -> change(Trial.WHITE_BALANCE) { it.copy(whiteBalance = (it.whiteBalance + d).coerceIn(-3, 3)) } }
+            ValueRow(
+                stringResource(R.string.speed), stringResource(s.speed.title), stringResource(s.speed.hint),
+                // A light gliding along a track: snappy when fast, slow when smooth.
+                leading = { MotionSwatch((s.speed.smoothMs * 3).toInt().coerceIn(250, 2400)) },
+            ) { d -> change(Trial.SPEED) { it.copy(speed = it.speed.step(d)) } }
 
             SectionTitle(stringResource(R.string.section_behavior))
-            ValueRow(stringResource(R.string.on_stop), stringResource(s.stopAction.title), stringResource(s.stopAction.hint)) { d ->
-                vm.update { it.copy(stopAction = it.stopAction.step(d)) }
-            }
-            ValueRow(stringResource(R.string.on_hdmi), stringResource(s.hdmiScene.title), sceneHint(s.hdmiScene, R.string.on_hdmi_when)) { d ->
-                vm.update { it.copy(hdmiScene = it.hdmiScene.step(d)) }
-            }
-            ValueRow(stringResource(R.string.on_standby), stringResource(s.standbyScene.title), sceneHint(s.standbyScene, R.string.on_standby_when)) { d ->
-                vm.update { it.copy(standbyScene = it.standbyScene.step(d)) }
-            }
+            val stopGlyph: @Composable () -> Unit = { Glyph(stopIcon(s.stopAction), dim = true) }
+            ValueRow(
+                stringResource(R.string.on_stop), stringResource(s.stopAction.title), stringResource(s.stopAction.hint),
+                leading = stopGlyph,
+            ) { d -> vm.update { it.copy(stopAction = it.stopAction.step(d)) } }
+            ValueRow(
+                stringResource(R.string.on_hdmi), sceneTitle(s.hdmiScene, s), sceneHint(s.hdmiScene, R.string.on_hdmi_when),
+                leading = { SceneSwatch(s.hdmiScene, stopGlyph) },
+            ) { d -> change(Trial.HDMI) { it.copy(hdmiScene = it.hdmiScene.step(d)) } }
+            ValueRow(
+                stringResource(R.string.on_standby), sceneTitle(s.standbyScene, s), sceneHint(s.standbyScene, R.string.on_standby_when),
+                leading = { SceneSwatch(s.standbyScene, stopGlyph) },
+            ) { d -> change(Trial.STANDBY) { it.copy(standbyScene = it.standbyScene.step(d)) } }
             ValueRow(
                 stringResource(R.string.on_protected),
-                stringResource(s.protectedScene?.title ?: R.string.protected_off),
+                s.protectedScene?.let { sceneTitle(it, s) } ?: stringResource(R.string.protected_off),
                 s.protectedScene?.let { sceneHint(it, R.string.on_protected_when) } ?: stringResource(R.string.protected_off_hint),
-            ) { d ->
-                vm.update { it.copy(protectedScene = it.protectedScene.stepOrOff(d)) }
-            }
+                // No pause: the light does what Dark scenes says on the black picture, so that's its sample.
+                leading = {
+                    SceneSwatch(s.protectedScene) {
+                        if (s.protectedScene == null) Swatch(Samples.of(Trial.DARK_SCENES, s).first()) else stopGlyph()
+                    }
+                },
+            ) { d -> change(Trial.PROTECTED) { it.copy(protectedScene = it.protectedScene.stepOrOff(d)) } }
             // Which app is on screen is known only through the TV's debugging (TVs without a capture dialog).
             if (!ConsentActivity.systemConsentAvailable(context)) {
                 NavRow(
@@ -202,12 +282,14 @@ fun HomeScreen(vm: AppViewModel, navigate: (Screen) -> Unit) {
                     appsSummary(s),
                     leading = { IconBadge(Icons.Default.PlayArrow) },
                     onClick = { navigate(Screen.APPS) },
+                    modifier = Modifier.focusRequester(appsRow),
                 )
             }
             ToggleRow(
                 stringResource(R.string.autostart),
                 s.autostart,
                 stringResource(R.string.autostart_hint),
+                leading = { Glyph(Glyphs.Tv, dim = !s.autostart) },
             ) { on -> vm.update { it.copy(autostart = on) } }
 
             SectionTitle(stringResource(R.string.section_about))
@@ -242,7 +324,7 @@ private fun updateSummary(u: Updates.State, ready: Boolean) = when (u.kind) {
 
 @Composable
 private fun LampDots(zones: Map<Zone, io.tvled.engine.LightValue>, s: Settings) {
-    val colors = s.lamps.take(3).map { zones[it.zone]?.toColor()?.copy(alpha = 1f) ?: Muted }
+    val colors = s.chosen.take(3).map { zones[it.zone]?.toColor()?.copy(alpha = 1f) ?: Muted }
         .ifEmpty { listOf(Color(0x55FFFFFF)) }
     Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
         colors.forEachIndexed { i, c ->
@@ -252,10 +334,20 @@ private fun LampDots(zones: Map<Zone, io.tvled.engine.LightValue>, s: Settings) 
 }
 
 @Composable
-private fun lampsSummary(s: Settings) = when (s.lamps.size) {
-    0 -> stringResource(R.string.lights_none)
-    1 -> s.lamps[0].let { if (it.zone == Zone.ALL) it.name else "${it.name} · ${stringResource(it.zone.title).lowercase()}" }
-    else -> s.lamps.joinToString(", ") { it.name }
+private fun lampsSummary(s: Settings): String {
+    val chosen = s.chosen
+    val names = when (chosen.size) {
+        0 -> stringResource(R.string.lights_none)
+        1 -> chosen[0].let { if (it.zone == Zone.ALL) it.name else "${it.name} · ${stringResource(it.zone.title).lowercase()}" }
+        else -> {
+            // Two lights of one name are told apart by their part of the screen.
+            val twice = chosen.groupingBy { it.name }.eachCount().filterValues { it > 1 }.keys
+            val zones = chosen.associate { it.zone to stringResource(it.zone.title).lowercase() }
+            chosen.joinToString(", ") { if (it.name in twice) "${it.name} (${zones[it.zone]})" else it.name }
+        }
+    }
+    // Lights no longer in Yandex get no commands: say so here, not only on the lights screen.
+    return if (s.gone.isEmpty()) names else names + " · " + pluralStringResource(R.plurals.lights_gone_count, s.gone.size, s.gone.size)
 }
 
 @Composable
@@ -267,17 +359,28 @@ private fun statusLine(st: AmbientStatus) = when (st.phase) {
     Phase.STOPPING -> stringResource(R.string.status_stopping)
 }
 
+private fun stopIcon(a: StopAction) = when (a) {
+    StopAction.RESTORE -> Icons.Default.Refresh
+    StopAction.OFF -> Glyphs.Power
+    StopAction.KEEP -> Glyphs.Bulb
+}
+
 private fun statusColor(p: Phase) = when (p) {
     Phase.RUNNING -> Good
     Phase.STARTING, Phase.STOPPING, Phase.PAUSED -> Accent
     Phase.STOPPED -> Color(0x66FFFFFF)
 }
 
+/** A pause's value: the scene, or for "as on stop" what that does now (its hint says where it comes from). */
+@Composable
+private fun sceneTitle(p: PauseScene, s: Settings): String =
+    stringResource(if (p == PauseScene.AS_STOP) s.stopAction.title else p.title)
+
 @Composable
 private fun sceneHint(p: PauseScene, @StringRes whenText: Int): String {
     val time = stringResource(whenText)
-    return if (p.scene == null) stringResource(R.string.scene_hint_as_stop, time)
-    else stringResource(R.string.scene_hint, time, stringResource(p.title))
+    // The value already names the scene: the hint says only when it plays.
+    return if (p == PauseScene.AS_STOP) stringResource(R.string.scene_hint_as_stop, time) else time
 }
 
 /** The hints under the button: the text, and whether it's a problem. */
@@ -289,8 +392,8 @@ private fun hints(st: AmbientStatus, s: Settings, hasToken: Boolean, canOverlay:
     if (st.phase == Phase.RUNNING && st.blackScreen) out += stringResource(R.string.hint_protected) to false
     if (st.phase == Phase.STOPPED && st.message == null) {
         when {
-            !hasToken -> out += stringResource(R.string.hint_add_key) to false
-            s.lamps.isEmpty() -> out += stringResource(R.string.hint_pick_lights) to false
+            !hasToken && s.needsKey(Matter.supported) -> out += stringResource(R.string.hint_add_key) to false
+            s.chosen.isEmpty() -> out += stringResource(R.string.hint_pick_lights) to false
         }
     }
     if (s.autostart && !canOverlay) out += stringResource(R.string.hint_overlay) to true

@@ -273,6 +273,16 @@ class ColorEngine {
     fun filledFor(now: Long) = filledSince.let { if (it == 0L) 0L else now - it }
     @Volatile private var filledSince = 0L
 
+    /**
+     * Forgets how long the picture has been dark, empty or filled: after a break in the capture the last frame
+     * before it says nothing about the screen now.
+     */
+    fun forgetTimes() {
+        darkSince = 0L
+        emptySince = 0L
+        filledSince = 0L
+    }
+
     fun onFrame(f: Frame, smoothMs: Long, now: Long) {
         val content = crop.update(FrameAnalyzer.content(f), Box(0, 0, f.width, f.height))
         val samples = Zone.entries.associateWith { FrameAnalyzer.sample(f, FrameAnalyzer.zoneBox(content, it)) }

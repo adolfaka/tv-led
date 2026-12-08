@@ -23,31 +23,43 @@ import io.tvled.App
 import io.tvled.R
 import io.tvled.capture.ForegroundApp
 import io.tvled.capture.HdmiDetector
+import io.tvled.capture.HdmiSource
 import io.tvled.capture.ScreenCapture
 import io.tvled.capture.ShellCapture
+import io.tvled.data.MatterLight
 import io.tvled.data.PauseScene
 import io.tvled.data.Settings
 import io.tvled.data.StopAction
+import io.tvled.data.chosen
 import io.tvled.data.forHour
 import io.tvled.data.withLights
 import io.tvled.engine.ColorEngine
 import io.tvled.engine.ColorMath
 import io.tvled.engine.LightValue
+import io.tvled.matter.Matter
+import io.tvled.matter.MatterState
 import io.tvled.ui.MainActivity
 import io.tvled.yandex.Hsv
 import io.tvled.yandex.LampCommand
 import io.tvled.yandex.Light
+import io.tvled.yandex.YandexApi
 import io.tvled.yandex.YandexIot
 import java.io.IOException
 import java.util.Calendar
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -61,19 +73,37 @@ class AmbientService : Service() {
     private val engine = ColorEngine()
     private var projection: MediaProjection? = null
     private var capture: java.io.Closeable? = null
-    private var api: YandexIot? = null
+    private var api: YandexApi? = null
     private val sender by lazy { LightSender(this) { store.settings.value.lamps } }
+    /**
+     * Held while the screen's colors go out. A pause waits for it, so a color already on its way can't land after the
+     * pause's scene and cover it (a light on Matter gets colors faster than Yandex's scene).
+     */
+    private val sending = Mutex()
     private var loop: Job? = null
+    /** How the cloud lights were before, from Yandex. */
     private var original: List<Light> = emptyList()
+    /** How the Matter lights were before, read from them (lamp id → state). */
+    private var matterOriginal: Map<String, MatterState> = emptyMap()
+    /** Each Yandex light's scenes, as Yandex listed them at start: a light without a pause scene doesn't get it. */
+    @Volatile private var scenes: Map<String, List<String>> = emptyMap()
+    /** TV LED's own scene playing on the Matter lights while paused. */
+    private var effects: Job? = null
     private val sent = HashMap<String, LightValue>()
     @Volatile private var screenOn = true
     /** Not null: an HDMI input (a PS5, say) is on screen; its picture can't be captured, so the backlight is paused. */
     @Volatile private var hdmi: String? = null
     /** Paused on video protected from capture (SmartTube, DRM), with the scene from the settings. */
     @Volatile private var protectedPause = false
+    /** The app on screen has been checked against the settings' Apps at least once since the start. */
+    @Volatile private var appsChecked = true
+    /** The capture is held (see [holdCapture]). */
+    @Volatile private var captureHeld = false
     /** Paused on an app with a scene of its own ("package:SCENE"), from the settings' Apps. */
     @Volatile private var appPause: String? = null
     private var watcher: Job? = null
+    /** The scene of the last pause, to bring it back after a try from the settings. */
+    @Volatile private var lastPause: PauseScene? = null
     @Volatile private var stopping = false
     private var receiverRegistered = false
 
@@ -85,11 +115,13 @@ class AmbientService : Service() {
                     protectedPause = false
                     appPause = null
                     AmbientRuntime.update { it.copy(phase = Phase.PAUSED, pauseReason = getString(R.string.pause_standby), message = null) }
+                    holdCapture()
                     scope.launch { applyPause(store.settings.value.standbyScene) }
                 }
                 Intent.ACTION_SCREEN_ON -> {
                     synchronized(sent) { sent.clear() }
                     screenOn = true
+                    holdCapture()
                     val source = hdmi
                     if (source == null) {
                         AmbientRuntime.update { it.copy(phase = Phase.RUNNING, pauseReason = null, message = null) }
@@ -122,17 +154,20 @@ class AmbientService : Service() {
         val token = store.token()
         val settings = store.settings.value
         when {
-            token == null -> return shutdown(getString(R.string.msg_add_key))
-            settings.lamps.isEmpty() -> return shutdown(getString(R.string.msg_pick_lights))
+            settings.chosen.isEmpty() -> return shutdown(getString(R.string.msg_pick_lights))
+            // Lights on Matter need no Yandex: only the others do.
+            token == null && settings.chosen.any { !it.viaMatter } -> return shutdown(getString(R.string.msg_add_key))
         }
-        api = YandexIot(token!!)
+        api = token?.let(YandexApi::of)
         AmbientRuntime.update { AmbientStatus(phase = Phase.STARTING) }
 
         val onFrame: (io.tvled.engine.Frame) -> Unit = { frame ->
             engine.onFrame(frame, store.settings.value.speed.smoothMs, SystemClock.elapsedRealtime())
         }
+        appsChecked = settings.appScenes.isEmpty()
+        captureHeld = !appsChecked
         capture = if (shell) {
-            startShellCapture(onFrame)
+            startShellCapture(onFrame, held = !appsChecked)
         } else {
             val code = intent.getIntExtra(EXTRA_CODE, 0)
             @Suppress("DEPRECATION")
@@ -156,14 +191,15 @@ class AmbientService : Service() {
         }, ContextCompat.RECEIVER_NOT_EXPORTED)
         receiverRegistered = true
         loop = scope.launch { run() }
+        scope.launch { followTryout() }
         (capture as? ShellCapture)?.let { shell -> watcher = scope.launch { watchHdmi(shell) } }
     }
 
     /** Capture through the TV's debugging: says so when the TV waits for consent or debugging is unavailable. */
-    private fun startShellCapture(onFrame: (io.tvled.engine.Frame) -> Unit): ShellCapture {
+    private fun startShellCapture(onFrame: (io.tvled.engine.Frame) -> Unit, held: Boolean): ShellCapture {
         var hint: Job? = null
         lateinit var cap: ShellCapture
-        cap = ShellCapture(this, onFrame) { event ->
+        cap = ShellCapture(this, onFrame, held) { event ->
             hint?.cancel()
             when (event) {
                 ShellCapture.Event.CONNECTING -> hint = scope.launch {
@@ -182,15 +218,17 @@ class AmbientService : Service() {
     }
 
     private suspend fun run() {
-        val client = api ?: return
+        val client = api
         val startedAt = SystemClock.elapsedRealtime()
-        // Remember how the lights were before, to restore them later.
-        original = try {
+        // Remember how the lights were before, to restore them later: the cloud ones from Yandex (only when there
+        // are any, or lights on Matter that take Yandex's scenes), the Matter ones from themselves.
+        original = if (client == null || store.settings.value.chosen.all { it.ownScenes }) emptyList() else try {
             val all = withContext(Dispatchers.IO) { client.lights() }
+            scenes = all.associate { it.id to it.scenes }
             // Lights deleted in Yandex (or removed and added again, with a new id) leave the choice.
             store.update { it.withLights(all.associate { l -> l.id to l.name }) }
-            val ids = store.settings.value.lamps.map { it.id }.toSet()
-            if (ids.isEmpty()) return shutdown(getString(R.string.msg_pick_lights))
+            if (store.settings.value.chosen.isEmpty()) return shutdown(getString(R.string.msg_pick_lights))
+            val ids = store.settings.value.chosen.filter { !it.viaMatter }.map { it.id }.toSet()
             all.filter { it.id in ids }.onEach { Log.i(TAG, "lamp ${it.name}: scenes=${it.scenes}") }
         } catch (e: YandexIot.HttpError) {
             if (e.unauthorized) return shutdown(getString(R.string.msg_key_rejected))
@@ -198,6 +236,7 @@ class AmbientService : Service() {
         } catch (e: IOException) {
             emptyList()
         }
+        matterOriginal = readMatterStates()
         // "Running" only once frames come (through the TV's debugging this may wait for consent).
         while (engine.frames == 0L && scope.isActive && !stopping) delay(200)
         AmbientRuntime.update { it.copy(phase = Phase.RUNNING) }
@@ -207,6 +246,8 @@ class AmbientService : Service() {
         while (scope.isActive && !stopping) {
             val settings = store.settings.value.forHour(Calendar.getInstance().get(Calendar.HOUR_OF_DAY))
             delay(settings.speed.intervalMs)
+            if (Tryout.active.value) continue
+            if (!paused()) stopEffects()
             if (!screenOn || hdmi != null || appPause != null) continue
             val now = SystemClock.elapsedRealtime()
             val darkFor = engine.darkFor(now)
@@ -241,7 +282,7 @@ class AmbientService : Service() {
             val blackNow = darkFor > BLACKOUT_HOLD_MS
             val commands: List<Pair<LightValue?, LampCommand>> = when {
                 blackNow && settings.darkMode.offOnBlack ->
-                    if (lampsOff) emptyList() else settings.lamps.map { null to LampCommand(it.id, on = false) }
+                    if (lampsOff) emptyList() else settings.chosen.map { null to LampCommand(it.id, on = false) }
                 else -> {
                     if (lampsOff) synchronized(sent) { sent.clear() } // after "Turn off" in dark scenes: turn them back on
                     changedCommands(settings, zones)
@@ -249,7 +290,12 @@ class AmbientService : Service() {
             }
             if (commands.isEmpty()) continue
             try {
-                sender.send(client, commands.map { it.second }, settings.speed.intervalMs.toInt())
+                val went = sending.withLock {
+                    // A pause may have begun while the colors were worked out.
+                    if (paused()) false
+                    else true.also { sender.send(client, commands.map { it.second }, settings.speed.intervalMs.toInt()) }
+                }
+                if (!went) continue
                 lampsOff = commands.all { !it.second.on }
                 synchronized(sent) { commands.forEach { (value, cmd) -> if (value != null) sent[cmd.id] = value else sent.remove(cmd.id) } }
                 failures = 0
@@ -273,32 +319,54 @@ class AmbientService : Service() {
     }
 
     /**
-     * Every 2 s asks the TV whether an HDMI input is on. On HDMI: pause, and the scene from the
-     * "On HDMI" setting (Gaming by default). If the TV still holds an HDMI session but a picture has
-     * been on screen for 3 s in a row, we're back in apps, so carry on.
+     * Every 2 s asks the TV whether an HDMI input is on, in-process via [HdmiSource] on a Yandex TV
+     * (else `dumpsys tv_input`, [HdmiDetector]). On HDMI: pause, and the scene from the "On HDMI"
+     * setting (Gaming by default). If the TV still reports HDMI but a picture has been on screen for
+     * 3 s in a row, we're back in apps, so carry on.
+     * With apps that have scenes, the app on screen is asked every 0.5 s (about 0.1 s of the TV's time each): until
+     * then the capture still runs and may freeze such an app's video (see [holdCapture]).
      */
     private suspend fun watchHdmi(shell: ShellCapture) {
+        var first = true
+        var hdmiAt = 0L
         while (scope.isActive && !stopping) {
-            delay(2_000)
+            val fast = store.settings.value.appScenes.isNotEmpty()
+            // The first check at once: with apps that have scenes the capture waits for it.
+            if (!first) delay(if (fast) APP_CHECK_MS else HDMI_CHECK_MS)
+            first = false
             if (!screenOn) continue
-            val dump = withContext(Dispatchers.IO) { shell.query("dumpsys tv_input") } ?: continue
-            val now = SystemClock.elapsedRealtime()
-            val detected = runCatching { HdmiDetector.activeHdmi(dump) }
-                .onFailure { Log.w(TAG, "hdmi check failed", it) }
-                .getOrNull()
-            val source = detected?.takeIf { engine.filledFor(now) < 3_000 }
-            if (source != hdmi) {
-                hdmi = source
-                if (source != null) {
-                    Log.i(TAG, "pause: $source")
-                    pauseForHdmi(source)
-                    continue
+            if (SystemClock.elapsedRealtime() - hdmiAt >= HDMI_CHECK_MS - 100) {
+                val now = SystemClock.elapsedRealtime()
+                hdmiAt = now
+                // A Yandex TV answers in-process from its source-info provider: "HDMI 2" on an HDMI input,
+                // "" on any other source. Other TVs have no such provider (null), so fall back to parsing
+                // `dumpsys tv_input` over the shell.
+                val detected = withContext(Dispatchers.IO) {
+                    when (val src = HdmiSource.activeHdmi(this@AmbientService)) {
+                        null -> shell.query("dumpsys tv_input")?.let { dump ->
+                            runCatching { HdmiDetector.activeHdmi(dump) }
+                                .onFailure { Log.w(TAG, "hdmi check failed", it) }
+                                .getOrNull()
+                        }
+                        "" -> null
+                        else -> src
+                    }
                 }
-                Log.i(TAG, "resume after HDMI")
-                synchronized(sent) { sent.clear() }
-                AmbientRuntime.update { it.copy(phase = Phase.RUNNING, pauseReason = null, message = null) }
+                val source = detected?.takeIf { engine.filledFor(now) < 3_000 }
+                if (source != hdmi) {
+                    hdmi = source
+                    if (source != null) {
+                        Log.i(TAG, "pause: $source")
+                        pauseForHdmi(source)
+                        continue
+                    }
+                    Log.i(TAG, "resume after HDMI")
+                    synchronized(sent) { sent.clear() }
+                    AmbientRuntime.update { it.copy(phase = Phase.RUNNING, pauseReason = null, message = null) }
+                }
             }
-            if (hdmi == null) watchApp(shell)
+            if (hdmi == null) watchApp(shell) else appsChecked = true
+            holdCapture()
         }
     }
 
@@ -309,6 +377,7 @@ class AmbientService : Service() {
             val dump = withContext(Dispatchers.IO) { shell.query(ForegroundApp.QUERY) } ?: return
             ForegroundApp.parse(dump)
         }
+        appsChecked = true
         val scene = app?.let { rules[it] }
         val key = scene?.let { "$app:${it.name}" }
         if (key == appPause) return
@@ -343,15 +412,52 @@ class AmbientService : Service() {
         scope.launch { applyPause(store.settings.value.hdmiScene) }
     }
 
-    /** While paused, turns on the chosen scene; with no scene chosen, does what On stop says. */
-    private suspend fun applyPause(pause: PauseScene) {
-        val scene = pause.scene ?: return applyStopAction()
-        val client = api ?: return
-        val commands = store.settings.value.lamps.map { LampCommand(it.id, on = true, scene = scene) }
-        Log.i(TAG, "pause scene: $scene")
-        val result = withTimeoutOrNull(6_000) {
-            runCatching { withContext(Dispatchers.IO) { client.send(commands) } }
+    /**
+     * A try from the settings takes the lights for a few seconds: TV LED's own scene stops meanwhile, and after it
+     * the backlight's colors go out again, or the pause's scene comes back.
+     */
+    private suspend fun followTryout() {
+        Tryout.active.drop(1).collect { on ->
+            if (on) return@collect stopEffects()
+            synchronized(sent) { sent.clear() }
+            if (paused() && !stopping) lastPause?.let { applyPause(it) }
         }
+    }
+
+    private fun paused() = !screenOn || hdmi != null || appPause != null || protectedPause
+
+    /**
+     * Holds the capture through the TV's debugging while no picture is needed: the TV asleep, an app with a scene of
+     * its own, or (at the start) until the app on screen is known. Any capture freezes video that a Yandex TV's chip
+     * draws on its own (VK Video, SmartTube), so an app given a scene must not be touched. The HDMI and protected
+     * pauses keep it: they end when a picture comes back.
+     */
+    private fun holdCapture() {
+        val shell = capture as? ShellCapture ?: return
+        val hold = !screenOn || appPause != null || !appsChecked
+        if (hold == captureHeld) return
+        captureHeld = hold
+        if (!hold) engine.forgetTimes()
+        shell.hold(hold)
+    }
+
+    /**
+     * While paused, turns on the chosen scene: Yandex's own through the cloud, or TV LED's over Matter for the lights
+     * set to it (and a light on Matter alone); with no scene chosen, does what On stop says. A white is set over
+     * Matter wherever it can be, and without a key every Matter light plays TV LED's scenes.
+     */
+    private suspend fun applyPause(pause: PauseScene) {
+        lastPause = pause
+        // The colors on their way go first (see [sending]); after that the paused loop sends none.
+        sending.withLock { }
+        if (pause == PauseScene.AS_STOP) return applyStopAction()
+        val client = api
+        val plan = ScenePlayer.plan(pause, store.settings.value.chosen, client != null, scenes)
+        startEffects(pause, plan.own)
+        if (client == null || plan.cloud.isEmpty()) return
+        val scene = pause.name.lowercase()
+        Log.i(TAG, "pause scene: $scene")
+        val result = ScenePlayer.sendCloud(client, plan.cloud)
         when {
             result == null -> Log.w(TAG, "pause scene timed out: $scene")
             result.isSuccess -> Log.i(TAG, "pause scene sent: $scene")
@@ -361,7 +467,7 @@ class AmbientService : Service() {
     }
 
     private fun changedCommands(settings: Settings, zones: Map<io.tvled.data.Zone, LightValue>): List<Pair<LightValue?, LampCommand>> =
-        settings.lamps.mapNotNull { lamp ->
+        settings.chosen.mapNotNull { lamp ->
             val value = zones[lamp.zone] ?: return@mapNotNull null
             val prev = synchronized(sent) { sent[lamp.id] }
             if (prev != null && !ColorMath.differs(prev, value)) return@mapNotNull null
@@ -370,13 +476,49 @@ class AmbientService : Service() {
 
     private fun backoff(failures: Int) = (1_000L shl (failures - 1).coerceAtMost(4)).coerceAtMost(15_000)
 
+    /** Plays [pause]'s local scene on [lights] until [stopEffects]: a still one is set again now and then. */
+    private fun startEffects(pause: PauseScene, lights: List<MatterLight>) {
+        stopEffects()
+        val scene = LocalScenes.of(pause) ?: return
+        if (lights.isEmpty()) return
+        Log.i(TAG, "local scene: ${pause.name.lowercase()}")
+        effects = scope.launch {
+            val link = withContext(Dispatchers.IO) { Matter.get(this@AmbientService) } ?: return@launch
+            ScenePlayer.play(link, scene, lights) {
+                store.settings.value.forHour(Calendar.getInstance().get(Calendar.HOUR_OF_DAY)).maxBrightness
+            }
+        }
+    }
+
+    /** Stops the local scene; the backlight's next colors go out whatever was sent before. */
+    private fun stopEffects() {
+        val job = effects ?: return
+        effects = null
+        job.cancel()
+        synchronized(sent) { sent.clear() }
+    }
+
+    /** The Matter lights' state now, to restore it later; a light that doesn't answer is left as it will be. */
+    private suspend fun readMatterStates(): Map<String, MatterState> {
+        val lamps = store.settings.value.chosen.filter { it.viaMatter }
+        if (lamps.isEmpty()) return emptyMap()
+        val link = withContext(Dispatchers.IO) { Matter.get(this@AmbientService) } ?: return emptyMap()
+        return lamps.mapNotNull { l ->
+            withTimeoutOrNull(8_000) { runCatching { link.state(l.matter!!) }.getOrNull() }
+                ?.also { Log.i(TAG, "matter ${l.name}: $it") }
+                ?.let { l.id to it }
+        }.toMap()
+    }
+
     /** Restores the lights, turns them off or leaves them, as the setting says. */
     private suspend fun applyStopAction() {
-        val client = api ?: return
+        stopEffects()
+        val client = api
         val settings = store.settings.value
+        if (settings.stopAction == StopAction.RESTORE) restoreMatter(settings)
         val commands = when (settings.stopAction) {
             StopAction.KEEP -> emptyList()
-            StopAction.OFF -> settings.lamps.map { LampCommand(it.id, on = false) }
+            StopAction.OFF -> settings.chosen.map { LampCommand(it.id, on = false) }
             StopAction.RESTORE -> original.map {
                 LampCommand(
                     it.id,
@@ -390,15 +532,33 @@ class AmbientService : Service() {
         }
         if (commands.isEmpty()) return
         withTimeoutOrNull(6_000) {
-            runCatching { sender.send(client, commands, 0) }
+            runCatching { sender.send(client, commands, 1_000) }
                 .onFailure { Log.w(TAG, "stop action failed", it) }
         }
         synchronized(sent) { sent.clear() }
     }
 
+    /** Puts the Matter lights back as they were at start. */
+    private suspend fun restoreMatter(settings: Settings) {
+        val lamps = settings.chosen.filter { it.viaMatter && it.id in matterOriginal }
+        if (lamps.isEmpty()) return
+        val link = withContext(Dispatchers.IO) { Matter.get(this@AmbientService) } ?: return
+        withTimeoutOrNull(8_000) {
+            coroutineScope {
+                lamps.map { l ->
+                    async {
+                        runCatching { link.restore(l.matter!!, matterOriginal.getValue(l.id)) }
+                            .onFailure { Log.w(TAG, "restore ${l.name}: ${it.message}") }
+                    }
+                }.awaitAll()
+            }
+        }
+    }
+
     private fun shutdown(message: String?) {
         if (stopping) return
         stopping = true
+        stopEffects()
         setWasRunning(this, false)
         loop?.cancel()
         loop = null
@@ -470,6 +630,8 @@ class AmbientService : Service() {
         private const val PROTECTED_AFTER_MS = 10_000L
         /** The screen counts as dark when no bright frame came for longer than this (frames come every ~80 ms). */
         private const val DARK_AFTER_MS = 300L
+        private const val HDMI_CHECK_MS = 2_000L
+        private const val APP_CHECK_MS = 500L
         private const val ACTION_START = "io.tvled.START"
         private const val ACTION_STOP = "io.tvled.STOP"
         private const val ACTION_START_SHELL = "io.tvled.START_SHELL"

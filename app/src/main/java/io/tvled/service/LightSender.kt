@@ -4,9 +4,11 @@ import android.content.Context
 import android.os.SystemClock
 import android.util.Log
 import io.tvled.data.Lamp
-import io.tvled.matter.MatterLink
+import io.tvled.data.MatterLight
+import io.tvled.matter.Matter
+import io.tvled.matter.MatterApi
 import io.tvled.yandex.LampCommand
-import io.tvled.yandex.YandexIot
+import io.tvled.yandex.YandexApi
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -15,44 +17,46 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 
 /**
- * Sends the lights their commands: colors and "off" over Matter to the lights linked to it, everything else
- * (scenes, white temperatures, lights without Matter) through Yandex. A light Matter fails for gets that command
- * through Yandex and stays on Yandex for [DOWN_MS].
+ * Sends the lights their commands: over the LAN to the lights whose colors go over Matter ([io.tvled.data.Lamp.viaMatter]),
+ * through Yandex to the others. A Matter light that doesn't answer misses the command; the next one tries again.
  */
 internal class LightSender(private val context: Context, private val lamps: () -> List<Lamp>) {
-    private val downUntil = ConcurrentHashMap<String, Long>()
+    /** When each Matter light last failed, to log a failure once a while rather than at every command. */
+    private val failedAt = ConcurrentHashMap<Long, Long>()
 
-    /** Throws what [YandexIot.send] throws, for the commands that went through Yandex. */
-    suspend fun send(client: YandexIot, commands: List<LampCommand>, transitionMs: Int) {
+    /** Throws what [YandexApi.send] throws, for the commands that went through Yandex ([client] null: none go). */
+    suspend fun send(client: YandexApi?, commands: List<LampCommand>, transitionMs: Int) {
         val byId = lamps().associateBy { it.id }
-        val now = SystemClock.elapsedRealtime()
-        val local = commands.filter { c ->
-            goesOverMatter(c, byId[c.id]) && (downUntil[c.id] ?: 0L) <= now
+        val (local, cloud) = commands.partition { byId[it.id]?.viaMatter == true }
+        if (local.isNotEmpty()) {
+            val link = withContext(Dispatchers.IO) { Matter.get(context) }
+            if (link != null) coroutineScope {
+                local.map { c -> async { setLocal(link, byId.getValue(c.id).matter!!, c, transitionMs) } }.awaitAll()
+            }
         }
-        val link = if (local.isEmpty()) null else withContext(Dispatchers.IO) { MatterLink.get(context) }
-        val failed = if (link == null) local else coroutineScope {
-            local.map { c ->
-                async {
-                    val light = byId.getValue(c.id).matter!!
-                    runCatching {
-                        link.set(light, c.on, c.hsv?.h ?: 0, c.hsv?.s ?: 0, c.brightness ?: 100, transitionMs)
-                    }.onFailure {
-                        Log.w(TAG, "matter ${light.node.toString(16)}: ${it.message}; through Yandex for ${DOWN_MS / 1000} s")
-                    }.exceptionOrNull()?.let { c }
-                }
-            }.awaitAll().filterNotNull()
+        if (cloud.isNotEmpty() && client != null) withContext(Dispatchers.IO) { client.send(cloud) }
+    }
+
+    private suspend fun setLocal(link: MatterApi, light: MatterLight, c: LampCommand, transitionMs: Int) {
+        runCatching {
+            val k = c.temperatureK
+            when {
+                !c.on -> link.set(light, false, 0, 0, 0, transitionMs)
+                c.hsv != null -> link.set(light, true, c.hsv.h, c.hsv.s, c.brightness ?: 100, transitionMs)
+                k != null -> link.white(light, k, c.brightness ?: 100, transitionMs)
+                else -> Unit // a Yandex scene: AmbientService sends those to Yandex itself
+            }
+        }.onFailure {
+            val now = SystemClock.elapsedRealtime()
+            if (now - (failedAt[light.node] ?: 0L) > LOG_EVERY_MS) {
+                failedAt[light.node] = now
+                Log.w(TAG, "matter ${light.node.toString(16)}: ${it.message}")
+            }
         }
-        failed.forEach { downUntil[it.id] = now + DOWN_MS }
-        val cloud = commands.filter { it !in local } + failed
-        if (cloud.isNotEmpty()) withContext(Dispatchers.IO) { client.send(cloud) }
     }
 
     private companion object {
         const val TAG = "LightSender"
-        const val DOWN_MS = 30_000L
+        const val LOG_EVERY_MS = 30_000L
     }
 }
-
-/** Matter takes a color (or "off") for a light linked to it; scenes and white temperatures stay with Yandex. */
-internal fun goesOverMatter(c: LampCommand, lamp: Lamp?): Boolean =
-    lamp?.matter != null && c.scene == null && c.temperatureK == null && (c.hsv != null || !c.on)

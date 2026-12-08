@@ -5,6 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import io.tvled.App
+import io.tvled.data.chosen
+import io.tvled.data.needsKey
+import io.tvled.matter.Matter
 
 /** Starts the backlight once the TV has fully started, if that is on in the settings. */
 class BootReceiver : BroadcastReceiver() {
@@ -21,10 +24,11 @@ class BootReceiver : BroadcastReceiver() {
             "android.intent.action.QUICKBOOT_POWERON",
         )
 
-        /** Turns the backlight on, if it has a key and lights. */
+        /** Turns the backlight on, if it has lights (and a key, for those not on Matter). */
         fun startIfReady(context: Context, why: String) {
             val store = App.store(context)
-            if (!store.hasToken.value || store.settings.value.lamps.isEmpty()) return
+            val s = store.settings.value
+            if (s.chosen.isEmpty() || (!store.hasToken.value && s.needsKey(Matter.supported))) return
             Log.i("BootReceiver", "start: $why")
             runCatching { ConsentActivity.launch(context) }
                 .onFailure { Log.w("BootReceiver", "$why blocked", it) }

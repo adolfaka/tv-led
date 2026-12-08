@@ -23,15 +23,18 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 
 /**
- * A temporary page on the local network: the phone scans the QR code and pastes a token,
- * the TV checks it with Yandex and answers right on the page.
+ * A temporary page on the local network: the phone scans the QR code and sends a form (the Yandex token, or a new
+ * light's code and Wi-Fi), the TV checks it and answers right on the page.
  *
  * The address has a random path, the page lives for [LIFETIME_MS] and closes after the first
  * accepted key. A rejected key can be sent again.
  */
 class KeyPage private constructor(
     address: InetAddress,
-    private val check: (String) -> Reply,
+    /** The page, with an error from the last try or none. */
+    private val form: (String?) -> ByteArray,
+    /** The sent form's fields, by name ("" when missing). */
+    private val check: ((String) -> String) -> Reply,
     private val onClosed: (accepted: Boolean) -> Unit,
 ) : Closeable {
 
@@ -106,7 +109,7 @@ class KeyPage private constructor(
 
         if (target != path) return respond(out, "404 Not Found", Html.text.notFound.toByteArray(), "text/plain")
         when (method) {
-            "GET", "HEAD" -> return respond(out, "200 OK", if (method == "HEAD") ByteArray(0) else Html.form(null))
+            "GET", "HEAD" -> return respond(out, "200 OK", if (method == "HEAD") ByteArray(0) else form(null))
             "POST" -> Unit
             else -> return respond(out, "405 Method Not Allowed", ByteArray(0), "text/plain")
         }
@@ -121,13 +124,13 @@ class KeyPage private constructor(
             if (n < 0) throw IOException("cut short")
             read += n
         }
-        val key = formField(String(body, Charsets.US_ASCII), "key")
+        val fields = String(body, Charsets.US_ASCII)
 
         val reply = synchronized(checking) {
             if (closed || accepted.get()) Reply(false, Html.text.expired)
-            else check(key).also { if (it.ok) accepted.set(true) }
+            else check { formField(fields, it) }.also { if (it.ok) accepted.set(true) }
         }
-        respond(out, "200 OK", if (reply.ok) Html.done(reply.message) else Html.form(reply.message))
+        respond(out, "200 OK", if (reply.ok) Html.done(reply.message) else form(reply.message))
         if (reply.ok) close()
     }
 
@@ -181,10 +184,19 @@ class KeyPage private constructor(
         private const val MAX_BODY = 4 * 1024
         private const val REQUEST_MS = 20_000L
 
-        /** null when the TV has no address on a local network. */
-        fun open(context: Context, check: (String) -> Reply, onClosed: (Boolean) -> Unit): KeyPage? {
+        /** The Yandex token's page; null when the TV has no address on a local network. */
+        fun open(context: Context, check: (String) -> Reply, onClosed: (Boolean) -> Unit): KeyPage? =
+            open(context, Html::form, { field -> check(field("key")) }, onClosed)
+
+        /** A page with [form] whose answer [check] reads; null when the TV has no address on a local network. */
+        fun open(
+            context: Context,
+            form: (String?) -> ByteArray,
+            check: ((String) -> String) -> Reply,
+            onClosed: (Boolean) -> Unit,
+        ): KeyPage? {
             val address = lanAddress(context) ?: return null
-            return runCatching { KeyPage(address, check, onClosed) }
+            return runCatching { KeyPage(address, form, check, onClosed) }
                 .onFailure { Log.w(TAG, "can't open", it) }
                 .getOrNull()
         }

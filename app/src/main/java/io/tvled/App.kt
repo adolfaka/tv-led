@@ -10,7 +10,8 @@ class App : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        Updates.init(this)
+        if (!BuildConfig.DEMO) Updates.init(this) // a demo build must not update itself into a real one
+        if (BuildConfig.DEMO) io.tvled.demo.Demo.seed(store)
     }
 
     companion object {

@@ -56,8 +56,14 @@ with a version above it, or `adb install` refuses the downgrade.
   adbd (127.0.0.1:5555, the dadb library, its key in `filesDir/adb`) and runs `Grabber` through `app_process` with
   shell rights; it mirrors the screen (hidden `SurfaceControl`, as scrcpy does) at 160×90 and streams RGBA frames.
 - `capture/ScreenCapture`: MediaProjection, for ordinary Android TVs (picked automatically).
-- `capture/ForegroundApp`: the app on screen (`dumpsys activity activities`, `mResumedActivity`), polled with the
-  HDMI check; an app with a scene in *Apps* (`Settings.appScenes`) pauses the backlight on it.
+- `capture/ForegroundApp`: the app on screen (`dumpsys activity activities`, `mResumedActivity`), polled every
+  0.5 s when any app has a scene in *Apps* (`Settings.appScenes`); such an app pauses the backlight and holds the
+  capture (`ShellCapture.hold`): any capture freezes video that the chip's decoder draws (VK Video;
+  SmartTube until its *Ambilight… fix* (TextureView) is on: then its video is captured and plays smoothly).
+- `capture/HdmiSource`: the active input read in-process from the Yandex firmware's source-info provider
+  (`content://com.yandex.tv.source_info`, guarded by `yandex.tv.permission.ACCESS_TV_SOURCE`, which the app holds —
+  a `normal` permission). `getActiveSessionSourceInput` gives the current source's type (1007 = HDMI) and id; the
+  `input/hdmi` list turns the id into a name. Returns null on a TV without the provider, then the caller falls back to:
 - `capture/HdmiDetector`: parses `dumpsys tv_input`; the main TIF session on a hardware HDMI port → pause.
 - `keypage/KeyPage` + `Html`: the token from a phone. A QR code → a temporary page on the LAN (random path,
   5 minutes, one accepted key). The page follows the TV's language (English or Russian).
@@ -80,7 +86,8 @@ with a version above it, or `adb install` refuses the downgrade.
 - The app's ADB key is confirmed once by the person (*Always allow*); port 5555 survives a restart there.
 - New frames only come when the picture changes: "dark" and "empty" are judged by the content of the last
   frame, not by the time since the last frame (otherwise a still screen looks dark).
-- An HDMI input and DRM-protected video (and SmartTube's) never reach the capture: the frames are fully black.
+- An HDMI input and DRM-protected video never reach the capture: the frames are fully black. So does video on the
+  chip's video plane (`uvm-dma` in `dumpsys SurfaceFlinger`: VK Video, SmartTube by default), and capturing it freezes it.
 - Subtitles over protected video do reach it (Apple TV draws them in a layer of its own): black with a little
   text off the sides still counts as empty (`FrameAnalyzer.empty`), or each subtitle would end the pause.
 - The Yandex LED strip's scenes: candle, christmas, fairy, gaming, miracle, night, northern, party, reading,
@@ -92,11 +99,14 @@ with a version above it, or `adb install` refuses the downgrade.
   of a pairing window never finds it. `Commissionable.kt` browses all of `_matterc._udp`, matches the TXT `D`
   (discriminator) and pairs by address. Attestation always fails (the SDK's test trust store has no vendors' PAAs):
   the delegate gets a null `AttestationInfo` and goes on, from the main thread, not from the callback.
-- Yandex can't open a Matter pairing window for another app: a Yandex light must first be added over Matter by
-  another admin (CHIPTool on the TV can, over Bluetooth), which then opens windows for Yandex and TV LED.
+- Yandex can't open a Matter pairing window for another app: TV LED adds a reset light itself over Bluetooth
+  (`matter/Ble.kt`, `commissionNew`), then opens a window for Yandex.
 - On this TV only system processes reach the log (`persist.logd.filter`): TV LED's own lines don't show in
   `adb logcat`. Don't change that setting; read the screen instead (`adb shell uiautomator dump`).
-- The TV's input can't be switched from `adb shell` (it needs `yandex.tv.permission.ACCESS_TV_SOURCE`).
+- The TV's input can't be switched from `adb shell` (it needs `yandex.tv.permission.ACCESS_TV_SOURCE`). That
+  permission is `normal`, though, so the app itself declares it and is granted it at install; it opens the
+  read-only source-info providers (`com.yandex.tv.source_info`, `com.yandex.tv.services.platform.source_info`),
+  which report the active input. Reading the input ≠ switching it; switching still needs a system signature.
 
 ## Checking on a device
 
