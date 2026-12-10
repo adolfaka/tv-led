@@ -95,6 +95,7 @@
     <string name="pause_protected">protected video</string>
     <string name="pause_video">video that capture would freeze</string>
     <string name="scene_hint_as_stop">%1$s · as “On stop”</string>
+    <string name="scene_hint_without">%1$s · without this scene: %2$s, as “On stop”</string>
     <string name="apps">Apps</string>
     <string name="apps_none">As usual everywhere</string>
     <plurals name="apps_count">
@@ -286,6 +287,11 @@
     <string name="light_in_backlight_off">Turn on to have it change color with the screen</string>
     <string name="light_zone">Part of the screen</string>
     <string name="light_zone_hint">Its color comes from there. ◀ ▶ to change</string>
+    <string name="light_brightness">Brightness</string>
+    <string name="light_brightness_hint_full">As the common one. ◀ to make this light dimmer than the others</string>
+    <string name="light_brightness_hint">%1$d%% of the common brightness</string>
+    <string name="light_white">Its white balance</string>
+    <string name="light_white_hint">Added to the common one: for a light whose white looks different</string>
     <string name="light_connections">Connections</string>
     <string name="conn_cloud">Yandex cloud</string>
     <string name="conn_matter">Matter, home network</string>
@@ -311,7 +317,7 @@
     <string name="route_scenes_own_hint">TV LED plays similar scenes over the home network, no cloud</string>
     <string name="route_scenes_follow">While colors go through the cloud, scenes are Yandex’s too</string>
     <string name="route_cloud_only">Colors and scenes go through Yandex’s cloud.</string>
-    <string name="route_cloud_no_scenes">Colors go through Yandex’s cloud. The light has no scenes: when a pause has a scene, it stays as it is.</string>
+    <string name="route_cloud_no_scenes">Colors go through Yandex’s cloud. The light has no scenes: when a pause has one, the light does what “On stop” says.</string>
     <string name="route_matter_no_scenes">The light has no Yandex scenes: while paused TV LED plays its scenes over the home network.</string>
     <string name="route_no_key">Without a Yandex key, colors and scenes go over the home network; TV LED plays the scenes.</string>
     <string name="route_matter_only">Colors and scenes go over the home network; TV LED plays the scenes.</string>

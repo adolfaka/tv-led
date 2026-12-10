@@ -49,7 +49,7 @@ import kotlin.random.Random
  * can't open windows for other apps, so a light only in Yandex is reset, joined over Bluetooth, then shared to
  * Yandex from TV LED.
  *
- * Only arm devices: the Matter SDK is a native library, built for armeabi-v7a (see tools/build_matter.sh).
+ * Only arm devices: the Matter SDK is a native library, built for armeabi-v7a and arm64-v8a (see tools/build_matter.sh).
  */
 class MatterLink private constructor(context: Context) : MatterApi {
     private val app = context.applicationContext
@@ -447,10 +447,11 @@ class MatterLink private constructor(context: Context) : MatterApi {
         @Volatile private var broken = false
 
         /**
-         * Whether this device can run the Matter SDK: it is built for 32-bit ARM, so the app must run as a 32-bit
-         * ARM process (a 64-bit TV runs the app as 64-bit and can't load it).
+         * Whether this device can run the Matter SDK: it is built for 32- and 64-bit ARM, and the app's process must
+         * be one of them (a 64-bit TV runs the app as 64-bit, a 32-bit one as 32-bit).
          */
-        val supported: Boolean get() = !Process.is64Bit() && "armeabi-v7a" in Build.SUPPORTED_32_BIT_ABIS
+        val supported: Boolean get() =
+            if (Process.is64Bit()) "arm64-v8a" in Build.SUPPORTED_64_BIT_ABIS else "armeabi-v7a" in Build.SUPPORTED_32_BIT_ABIS
 
         /** The link, started on first use; null where Matter can't run or the SDK fails to start. */
         fun get(context: Context): MatterLink? {

@@ -6,6 +6,7 @@ import io.tvled.App
 import io.tvled.data.Lamp
 import io.tvled.data.PauseScene
 import io.tvled.data.Settings
+import io.tvled.data.StopAction
 import io.tvled.data.chosen
 import io.tvled.data.forHour
 import io.tvled.data.isNight
@@ -58,15 +59,15 @@ object Samples {
     private const val BULB_SAT = 45
     private fun LightValue.bulb() = copy(h = BULB_HUE, s = BULB_SAT)
 
-    /** What the lights show for [trial] with [s]; null: they go off (dark scenes: Turn off). */
-    fun of(trial: Trial, s: Settings): List<LightValue?> = when (trial) {
-        Trial.MIN_BRIGHTNESS -> listOf(ColorMath.toLight(DIM, s).bulb())
-        Trial.DARK_SCENES -> listOf(if (s.darkMode.offOnBlack) null else ColorMath.toLight(DARK, s).bulb())
-        Trial.MAX_BRIGHTNESS -> listOf(ColorMath.toLight(BRIGHT, s).bulb())
-        Trial.NIGHT_BRIGHTNESS -> listOf(ColorMath.toLight(BRIGHT, s.atNight()).bulb())
-        Trial.SATURATION -> listOf(ColorMath.toLight(MUTED, s))
-        Trial.WHITE_BALANCE -> listOf(ColorMath.toLight(WHITE, s))
-        Trial.SPEED -> SWING.map { ColorMath.toLight(it, s) }
+    /** What the lights show for [trial] with [s] (on [lamp], with its own settings); null: they go off (dark scenes: Turn off). */
+    fun of(trial: Trial, s: Settings, lamp: Lamp? = null): List<LightValue?> = when (trial) {
+        Trial.MIN_BRIGHTNESS -> listOf(ColorMath.toLight(DIM, s, lamp).bulb())
+        Trial.DARK_SCENES -> listOf(if (s.darkMode.offOnBlack) null else ColorMath.toLight(DARK, s, lamp).bulb())
+        Trial.MAX_BRIGHTNESS -> listOf(ColorMath.toLight(BRIGHT, s, lamp).bulb())
+        Trial.NIGHT_BRIGHTNESS -> listOf(ColorMath.toLight(BRIGHT, s.atNight(), lamp).bulb())
+        Trial.SATURATION -> listOf(ColorMath.toLight(MUTED, s, lamp))
+        Trial.WHITE_BALANCE -> listOf(ColorMath.toLight(WHITE, s, lamp))
+        Trial.SPEED -> SWING.map { ColorMath.toLight(it, s, lamp) }
         Trial.HDMI, Trial.STANDBY, Trial.PROTECTED -> emptyList()
     }
 
@@ -112,6 +113,15 @@ object Tryout {
         start(context) { s -> play(trial, s) }
     }
 
+    /**
+     * Shows a light's own setting ([Trial.MAX_BRIGHTNESS] for its brightness, [Trial.WHITE_BALANCE] for its white) on
+     * that light alone; the others are left as they are. Only while the backlight is off, as for [show].
+     */
+    fun showLamp(context: Context, id: String, trial: Trial) {
+        if (AmbientRuntime.status.value.phase != Phase.STOPPED) return
+        start(context) { look(trial, only = id) }
+    }
+
     private suspend fun Runner.play(trial: Trial, s: Settings) {
         when (trial) {
             Trial.HDMI -> scene(s.hdmiScene)
@@ -152,29 +162,50 @@ object Tryout {
             if (client != null && plan.cloud.isNotEmpty()) {
                 ScenePlayer.sendCloud(client, plan.cloud)?.onFailure { Log.w(TAG, "scene: ${it.message}") }
             }
+            if (client != null) asOnStop(client, plan.rest)
             val local = LocalScenes.of(pause)
             val link = if (plan.own.isEmpty() || local == null) null else withContext(Dispatchers.IO) { Matter.get(context) }
             withTimeoutOrNull(SCENE_MS) {
-                if (link != null && local != null) ScenePlayer.play(link, local, plan.own) { settings.maxBrightness }
+                if (link != null && local != null) {
+                    ScenePlayer.play(link, local, plan.own, { l -> lamps.firstOrNull { it.matter == l }?.brightness ?: 100 }) { settings.maxBrightness }
+                }
                 else delay(SCENE_MS)
             }
         }
 
-        suspend fun look(trial: Trial) {
-            val values = Samples.of(trial, settings)
+        /**
+         * The lights without the scene do what *On stop* says, as in a real pause: off, or as they were before the
+         * tries (while the backlight runs, it has their earlier colors: they keep the screen's meanwhile).
+         */
+        private suspend fun asOnStop(client: YandexApi, rest: List<Lamp>) {
+            val ids = rest.map { it.id }.toSet()
+            val commands = when (settings.stopAction) {
+                StopAction.OFF -> rest.map { LampCommand(it.id, on = false) }
+                StopAction.RESTORE -> if (!session.restore) emptyList() else session.cloud.filter { it.id in ids }.map { it.asCommand() }
+                StopAction.KEEP -> emptyList()
+            }
+            if (commands.isEmpty()) return
+            runCatching { withContext(Dispatchers.IO) { client.send(commands) } }.onFailure { Log.w(TAG, "as on stop: ${it.message}") }
+        }
+
+        suspend fun look(trial: Trial, only: String? = null) {
+            val shown = if (only == null) lamps else lamps.filter { it.id == only }
+            val values = shown.associate { it.id to Samples.of(trial, settings, it) }
+            val count = values.values.firstOrNull()?.size ?: return
             val step = if (trial == Trial.SPEED) settings.speed.intervalMs else LOOK_MS
             val transition = if (trial == Trial.SPEED) step.toInt() else 400
             withTimeoutOrNull(if (trial == Trial.SPEED) LOOK_MS + 2_000 else LOOK_MS) {
                 var n = 0
                 while (true) {
-                    val v = values[n++ % values.size]
-                    val commands = lamps.map {
+                    val i = n++ % count
+                    val commands = shown.map {
+                        val v = values.getValue(it.id)[i]
                         if (v == null) LampCommand(it.id, on = false)
                         else LampCommand(it.id, on = true, hsv = Hsv(v.h, v.s, 100), brightness = v.brightness)
                     }
                     runCatching { sender.send(session.client, commands, transition) }
                         .onFailure { Log.w(TAG, "look: ${it.message}") }
-                    delay(if (values.size > 1) step else LOOK_MS)
+                    delay(if (count > 1) step else LOOK_MS)
                 }
             }
         }
@@ -224,11 +255,13 @@ object Tryout {
             runCatching { link.restore(light, state) }.onFailure { Log.w(TAG, "restore $id: ${it.message}") }
         }
         val client = s.client ?: return
-        val commands = s.cloud.filter { it.id !in s.matter }.map {
-            LampCommand(it.id, on = it.state.on ?: true, hsv = it.state.hsv, temperatureK = it.state.temperatureK,
-                brightness = it.state.brightness, scene = it.state.scene)
-        }
+        val commands = s.cloud.filter { it.id !in s.matter }.map { it.asCommand() }
         if (commands.isEmpty()) return
         runCatching { withContext(Dispatchers.IO) { client.send(commands) } }.onFailure { Log.w(TAG, "restore: ${it.message}") }
     }
 }
+
+/** The command that puts a light back as Yandex reported it. */
+private fun Light.asCommand() = LampCommand(
+    id, on = state.on ?: true, hsv = state.hsv, temperatureK = state.temperatureK, brightness = state.brightness, scene = state.scene,
+)

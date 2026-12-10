@@ -1,5 +1,6 @@
 package io.tvled.demo
 
+import android.util.Log
 import io.tvled.data.Lamp
 import io.tvled.data.MatterLight
 import io.tvled.data.SettingsStore
@@ -27,6 +28,9 @@ import kotlin.concurrent.thread
  */
 
 /** The demo's names in the TV's language, so screenshots in English show English names. */
+/** The log tag of every command the demo's lights get: `adb logcat -s Demo`. */
+private const val TAG = "Demo"
+
 private fun tr(ru: String, en: String) = if (Locale.getDefault().language == "ru") ru else en
 
 private val ALL_SCENES = listOf(
@@ -67,6 +71,7 @@ object DemoYandex : YandexApi {
 
     override fun send(commands: List<LampCommand>) {
         for (c in commands) {
+            Log.d(TAG, "yandex ${lights[c.id]?.name ?: c.id}: on=${c.on} hsv=${c.hsv} k=${c.temperatureK} b=${c.brightness} scene=${c.scene}")
             val l = lights[c.id] ?: throw YandexIot.HttpError(404, "device not found")
             if (c.scene != null && c.scene !in l.scenes) throw YandexIot.HttpError(400, "scene ${c.scene} isn't supported")
             lights[c.id] = l.copy(state = if (!c.on) l.state.copy(on = false) else LightState(
@@ -131,10 +136,12 @@ object DemoMatter : MatterApi {
     override suspend fun forget(light: MatterLight) = delay(600)
 
     override suspend fun set(light: MatterLight, on: Boolean, hue: Int, saturation: Int, brightness: Int, transitionMs: Int) {
+        Log.d(TAG, "matter ${light.node.toString(16)}: on=$on h=$hue s=$saturation b=$brightness")
         states[light.node] = MatterState(on, brightness * 254 / 100, 0, hue * 254 / 360, saturation * 254 / 100)
     }
 
     override suspend fun white(light: MatterLight, kelvin: Int, brightness: Int, transitionMs: Int) {
+        Log.d(TAG, "matter ${light.node.toString(16)}: white ${kelvin}K b=$brightness")
         states[light.node] = MatterState(true, brightness * 254 / 100, 2, 1_000_000 / kelvin, 0)
     }
 
