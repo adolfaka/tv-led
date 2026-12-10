@@ -47,12 +47,14 @@ object Grabber {
         val sending = ByteArray(w * h * 4)
         val period = 1000L / fps
         var fresh = false
-        var copiedAt = 0L
+        // Frames are taken on a schedule (each period after the last deadline, not after the last copy): images come
+        // at the screen's pace, so "a period since the last copy" would slip to the next image after it each time.
+        var next = 0L
         reader.setOnImageAvailableListener({ r ->
             val image = runCatching { r.acquireLatestImage() }.getOrNull() ?: return@setOnImageAvailableListener
             try {
                 val now = SystemClock.uptimeMillis()
-                if (now - copiedAt >= period) synchronized(lock) {
+                if (now >= next) synchronized(lock) {
                     val plane = image.planes[0]
                     val buf = plane.buffer
                     val rowBytes = w * 4
@@ -60,8 +62,10 @@ object Grabber {
                         buf.position(y * plane.rowStride)
                         buf.get(frame, y * rowBytes, rowBytes)
                     }
-                    copiedAt = now
+                    // After a still picture (no images for a while) the schedule starts again from now.
+                    next = if (now - next > period) now + period else next + period
                     fresh = true
+                    lock.notify()
                 }
             } finally {
                 image.close()
@@ -70,21 +74,18 @@ object Grabber {
         val display = Mirror.create(reader.surface, srcW, srcH, w, h)
         try {
             while (true) {
-                val started = SystemClock.uptimeMillis()
-                // Copied out first: a slow reader of our output must not hold up the mirror's images.
-                val ready = synchronized(lock) {
-                    if (fresh) frame.copyInto(sending)
-                    fresh.also { fresh = false }
+                // Each taken frame goes out at once. Copied out first: a slow reader of our output must not hold up
+                // the mirror's images.
+                synchronized(lock) {
+                    while (!fresh) lock.wait()
+                    frame.copyInto(sending)
+                    fresh = false
                 }
-                if (ready) {
-                    out.writeInt(MAGIC)
-                    out.writeInt(w)
-                    out.writeInt(h)
-                    out.write(sending)
-                    out.flush()
-                }
-                val left = period - (SystemClock.uptimeMillis() - started)
-                if (left > 0) Thread.sleep(left)
+                out.writeInt(MAGIC)
+                out.writeInt(w)
+                out.writeInt(h)
+                out.write(sending)
+                out.flush()
             }
         } catch (e: IOException) {
             // the app closed the stream: a normal exit

@@ -129,8 +129,10 @@ object FrameAnalyzer {
      * round it a little higher. Players draw subtitles in a layer of their own, over the protected video, and that
      * layer is captured (Apple TV): a few marks off the sides, on the flat tone, still count as empty. A dark film
      * scene always has noise or detail reaching the edges, and a player's bar spans the screen, so neither is empty.
+     * With [anywhere] the marks may also touch the sides: for when protected video is known to be on screen, and all
+     * that shows is the player's own buttons over it (Apple TV's trailers put one in a corner).
      */
-    fun empty(f: Frame): Boolean {
+    fun empty(f: Frame, anywhere: Boolean = false): Boolean {
         var lo = 255
         for (y in 0 until f.height) for (x in 0 until f.width) lo = min(lo, maxChannel(f, x, y))
         if (lo > EMPTY_MAX) return false
@@ -139,7 +141,7 @@ object FrameAnalyzer {
         var marks = 0
         for (y in 0 until f.height) for (x in 0 until f.width) {
             if (maxChannel(f, x, y) <= lo + EMPTY_SPREAD) continue
-            if (x < side || x >= f.width - side || ++marks > most) return false
+            if (!anywhere && (x < side || x >= f.width - side) || ++marks > most) return false
         }
         return true
     }
@@ -266,8 +268,13 @@ class ColorEngine {
     /** How many ms the picture has been dark (0: it's bright). */
     fun darkFor(now: Long) = darkSince.let { if (it == 0L) 0L else now - it }
 
-    /** How many ms the frames have been fully black: the sign of video protected from capture. */
-    fun emptyFor(now: Long) = emptySince.let { if (it == 0L) 0L else now - it }
+    /**
+     * How many ms the frames have been fully black: the sign of video protected from capture. With [anywhere], a
+     * few marks may touch the sides too (see [FrameAnalyzer.empty]).
+     */
+    fun emptyFor(now: Long, anywhere: Boolean = false) =
+        (if (anywhere) bareSince else emptySince).let { if (it == 0L) 0L else now - it }
+    @Volatile private var bareSince = 0L
 
     /** How many ms in a row a real picture has been on screen (0: empty now, or no frames yet). */
     fun filledFor(now: Long) = filledSince.let { if (it == 0L) 0L else now - it }
@@ -280,6 +287,7 @@ class ColorEngine {
     fun forgetTimes() {
         darkSince = 0L
         emptySince = 0L
+        bareSince = 0L
         filledSince = 0L
     }
 
@@ -290,6 +298,8 @@ class ColorEngine {
         darkSince = if (!dark) 0L else if (darkSince == 0L) now else darkSince
         val empty = FrameAnalyzer.empty(f) // flat on its own: an even (6, 6, 6) is just above "dark"
         emptySince = if (!empty) 0L else if (emptySince == 0L) now else emptySince
+        val bare = empty || FrameAnalyzer.empty(f, anywhere = true)
+        bareSince = if (!bare) 0L else if (bareSince == 0L) now else bareSince
         filledSince = if (empty) 0L else if (filledSince == 0L) now else filledSince
         synchronized(lock) {
             move(now, smoothMs)

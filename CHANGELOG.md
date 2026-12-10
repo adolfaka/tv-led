@@ -12,6 +12,13 @@ Each version's section becomes the notes of its release on GitHub. Write it befo
   still picks that app's own scene.
 - Apps that draw video themselves (Soap4u, SmartTube with its Ambilight fix) keep their colors, after a 2–3 s rest
   when a video starts.
+- **The protected video scene comes on in a second, not ten.** On a Yandex TV, TV LED sees protected video (Apple
+  TV and the like) itself, so the scene starts a moment into a film or a trailer, even with the player's buttons on
+  screen, instead of a dim white for 10 seconds. Menus with a preview playing behind them keep their colors.
+- On HDMI (a console, a set-top box) a Yandex TV no longer mirrors the screen in the background: the capture stops
+  until you leave the input, which leaves the TV more room for the game.
+- The capture keeps an even pace: frames come at the rate asked for (12 a second, not 9–10 with gaps), so colors
+  follow the picture more evenly.
 - Pause scenes go out one at a time: an app's own scene is no longer covered by an earlier one arriving late.
 
 ---
@@ -23,6 +30,13 @@ Each version's section becomes the notes of its release on GitHub. Write it befo
   если она задана, у приложения будет своя сцена.
 - Приложения, которые рисуют видео сами (Soap4u, SmartTube с исправлением для Ambilight), по-прежнему дают цвета —
   после паузы в 2–3 с в начале видео.
+- **Сцена на защищённом видео включается за секунду, а не за десять.** На ТВ Яндекса TV LED сам видит защищённое
+  видео (Apple TV и т. п.), поэтому сцена включается сразу после начала фильма или трейлера, даже если на экране
+  кнопки плеера, а не после 10 секунд тусклого белого. Меню с превью на фоне сохраняет цвета.
+- На HDMI (приставка, ресивер) телевизор Яндекса больше не снимает экран в фоне: захват останавливается, пока вы не
+  уйдёте со входа, и у телевизора остаётся больше ресурсов для игры.
+- Захват идёт ровным шагом: кадры приходят с заданной частотой (12 в секунду, а не 9–10 с провалами), и цвета
+  следуют за картинкой ровнее.
 - Сцены пауз отправляются по очереди: собственную сцену приложения больше не перекрывает запоздавшая предыдущая.
 
 ## 1.1.0

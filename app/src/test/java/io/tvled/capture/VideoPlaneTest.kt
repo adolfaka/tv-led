@@ -38,9 +38,30 @@ class VideoPlaneTest {
     )
 
     @Test fun secureVideoDoesNotFreeze() = assertEquals(
-        State.NONE,
+        State.SECURE,
         VideoPlane.parse(root + layer("SurfaceView - tv.example.drm/.PlayerActivity#0", "0x00000082", "3840x2160:3840,Unknown 0x000011") + plane),
     )
+
+    // Apple TV: a secure surface for the video, an ordinary one over it for the menus and subtitles.
+    private val atvVideo = "SurfaceView - com.apple.atve.androidtv.appletv/com.apple.atve.androidtv.appletv.MainActivity#0"
+    private val atvUi = layer(
+        "SurfaceView - com.apple.atve.androidtv.appletv/com.apple.atve.androidtv.appletv.MainActivity#1",
+        "0x00000000", "1920x1080:1920,RGBA_8888",
+    )
+
+    @Test fun appleTvFilm() = assertEquals(
+        State.SECURE,
+        VideoPlane.parse(root + layer(atvVideo, "0x00000082", "1084x 542:1088,Unknown 0x000011") + atvUi + plane),
+    )
+
+    @Test fun appleTvBeforeTheFilmHoldsNothing() =
+        assertEquals(State.NONE, VideoPlane.parse(root + layer(atvVideo, "0x00000082", none) + atvUi))
+
+    @Test fun appleTvStoppedVideo() =
+        assertEquals(State.NONE, VideoPlane.parse(root + layer(atvVideo, "0x00000082", "   1x   1:  16,RGBx_8888") + atvUi))
+
+    @Test fun onlyOpenAndPendingHoldTheCapture() =
+        assertEquals(listOf(State.PENDING, State.OPEN), State.entries.filter { it.freezes })
 
     @Test fun hiddenSurfaceIsIgnored() = assertEquals(State.NONE, VideoPlane.parse(root + layer(vk, "0x00000003", none)))
 

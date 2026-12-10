@@ -95,6 +95,11 @@ class AmbientService : Service() {
     @Volatile private var screenOn = true
     /** Not null: an HDMI input (a PS5, say) is on screen; its picture can't be captured, so the backlight is paused. */
     @Volatile private var hdmi: String? = null
+    /**
+     * The TV's firmware says which input is on ([HdmiSource], a Yandex TV): on HDMI the capture is held, and the app
+     * on screen tells when the person has left it. Elsewhere the capture keeps running: a picture means apps again.
+     */
+    @Volatile private var hdmiFromFirmware = false
     /** Paused on video protected from capture (SmartTube, DRM), with the scene from the settings. */
     @Volatile private var protectedPause = false
     /** The app on screen has been checked against the settings' Apps at least once since the start. */
@@ -280,17 +285,22 @@ class AmbientService : Service() {
             val zones = engine.snapshot(now, settings.speed.smoothMs).mapValues { ColorMath.toLight(it.value, settings) }
             AmbientRuntime.update { it.copy(zones = zones, blackScreen = black) }
 
-            // Protected video: fully black frames for a while. Pause on the chosen scene until a picture comes back.
+            // Protected video: fully black frames for a while. When the video plane says it's protected, a moment is
+            // enough, and the player's buttons over it may touch the sides. Pause on the chosen scene until a picture
+            // comes back.
             val protectedScene = settings.protectedScene
+            val secure = plane == VideoPlane.State.SECURE
+            val protectedAfter = if (secure) SECURE_AFTER_MS else PROTECTED_AFTER_MS
+            val emptyFor = engine.emptyFor(now, anywhere = secure)
             if (protectedPause) {
-                if (engine.emptyFor(now) > 0 && protectedScene != null) continue
+                if (emptyFor > 0 && protectedScene != null) continue
                 protectedPause = false
                 Log.i(TAG, "resume after protected video")
                 synchronized(sent) { sent.clear() }
                 lampsOff = false
                 AmbientRuntime.update { it.copy(phase = Phase.RUNNING, pauseReason = null) }
-            } else if (protectedScene != null && engine.emptyFor(now) > PROTECTED_AFTER_MS &&
-                now - startedAt > PROTECTED_AFTER_MS
+            } else if (protectedScene != null && emptyFor > protectedAfter &&
+                now - startedAt > protectedAfter
             ) {
                 protectedPause = true
                 Log.i(TAG, "pause: protected video")
@@ -346,8 +356,9 @@ class AmbientService : Service() {
     /**
      * Every 2 s asks the TV whether an HDMI input is on, in-process via [HdmiSource] on a Yandex TV
      * (else `dumpsys tv_input`, [HdmiDetector]). On HDMI: pause, and the scene from the "On HDMI"
-     * setting (Gaming by default). If the TV still reports HDMI but a picture has been on screen for
-     * 3 s in a row, we're back in apps, so carry on.
+     * setting (Gaming by default). On a Yandex TV the capture is held meanwhile (the mirror would only compose black
+     * 60 times a second under a game), and HDMI lasts while the TV's input player is on screen. Elsewhere, if the TV
+     * still reports HDMI but a picture has been on screen for 3 s in a row, we're back in apps, so carry on.
      * Every 0.5 s the video on screen is asked about ([watchPlane], about 40 ms of the TV's time, 150 ms while a
      * player's surface is on screen), and with apps that have scenes the app on screen too (about 0.1 s): until then
      * the capture still runs and may freeze such an app's video (see [holdCapture]).
@@ -367,22 +378,30 @@ class AmbientService : Service() {
                 // "" on any other source. Other TVs have no such provider (null), so fall back to parsing
                 // `dumpsys tv_input` over the shell.
                 val detected = withContext(Dispatchers.IO) {
-                    when (val src = HdmiSource.activeHdmi(this@AmbientService)) {
+                    val src = HdmiSource.activeHdmi(this@AmbientService)
+                    hdmiFromFirmware = src != null
+                    when (src) {
                         null -> shell.query("dumpsys tv_input")?.let { dump ->
                             runCatching { HdmiDetector.activeHdmi(dump) }
                                 .onFailure { Log.w(TAG, "hdmi check failed", it) }
                                 .getOrNull()
                         }
                         "" -> null
-                        else -> src
+                        // The firmware may still name the input for a moment after the person has gone home: HDMI
+                        // only while the TV's own input player is on screen.
+                        else -> src.takeIf {
+                            shell.query(ForegroundApp.QUERY)?.let(ForegroundApp::parse)?.let { it == INPUT_PLAYER } ?: true
+                        }
                     }
                 }
-                val source = detected?.takeIf { engine.filledFor(now) < 3_000 }
+                // Without the firmware's answer: if a picture has been on screen for 3 s, we're back in apps.
+                val source = detected?.takeIf { hdmiFromFirmware || engine.filledFor(now) < 3_000 }
                 if (source != hdmi) {
                     hdmi = source
                     if (source != null) {
                         Log.i(TAG, "pause: $source")
                         pauseForHdmi(source)
+                        holdCapture()
                         continue
                     }
                     Log.i(TAG, "resume after HDMI")
@@ -413,9 +432,9 @@ class AmbientService : Service() {
         else if (pendingSince == 0L) pendingSince = now
         else if (now - pendingSince > PENDING_MAX_MS) state = VideoPlane.State.NONE
         planeChecked = true
-        if (state == VideoPlane.State.NONE) {
+        if (!state.freezes) {
             if (safeSince == 0L) safeSince = now
-            if (plane != VideoPlane.State.NONE && now - safeSince < SAFE_MS) return
+            if (plane.freezes && now - safeSince < SAFE_MS) return
         } else {
             safeSince = 0L
         }
@@ -436,7 +455,7 @@ class AmbientService : Service() {
                 // With "Like dark scenes" there's no scene: the lights stay as they are, as nothing comes.
                 store.settings.value.protectedScene?.let { scene -> scope.launch { applyPause(scene) } }
             }
-            state == VideoPlane.State.NONE && planePause -> {
+            !state.freezes && planePause -> {
                 planePause = false
                 Log.i(TAG, "resume after video plane")
                 synchronized(sent) { sent.clear() }
@@ -516,12 +535,13 @@ class AmbientService : Service() {
      * Holds the capture through the TV's debugging while no picture is needed or it must not be touched: the TV
      * asleep, an app with a scene of its own, video on the chip's video plane or a player's surface about to show
      * some, or (at the start) until the app and the video on screen are known. Any capture freezes video that a
-     * Yandex TV's chip draws on its own (VK Video, SmartTube). The HDMI and protected pauses keep it: they end when a
-     * picture comes back.
+     * Yandex TV's chip draws on its own (VK Video, SmartTube). So does HDMI when the firmware tells when it ends. The
+     * protected pause keeps it, and HDMI on other TVs: they end when a picture comes back.
      */
     private fun holdCapture() {
         val shell = capture as? ShellCapture ?: return
-        val hold = !screenOn || appPause != null || !appsChecked || !planeChecked || plane != VideoPlane.State.NONE
+        val hold = !screenOn || appPause != null || !appsChecked || !planeChecked || plane.freezes ||
+            hdmi != null && hdmiFromFirmware
         if (hold == captureHeld) return
         captureHeld = hold
         if (!hold) engine.forgetTimes()
@@ -727,9 +747,13 @@ class AmbientService : Service() {
         private const val BLACKOUT_HOLD_MS = 2_000L
         /** Fully black frames this long mean protected video, not a dark film scene. */
         private const val PROTECTED_AFTER_MS = 10_000L
+        /** The same while the video plane holds protected video ([VideoPlane.State.SECURE]): black then is the film. */
+        private const val SECURE_AFTER_MS = 1_000L
         /** The screen counts as dark when no bright frame came for longer than this (frames come every ~80 ms). */
         private const val DARK_AFTER_MS = 300L
         private const val HDMI_CHECK_MS = 2_000L
+        /** A Yandex TV's player for its inputs (HDMI, aerial): on screen whenever an input is. */
+        private const val INPUT_PLAYER = "com.yandex.tv.live"
         /** How often the app and the video on screen are asked about: a player's surface waits ~2.5 s for a frame. */
         private const val CHECK_MS = 500L
         /** A player's surface without a frame for longer than this isn't waiting for one: the capture comes back. */
