@@ -3,6 +3,28 @@
 Each version's section becomes the notes of its release on GitHub. Write it before you tag the version.
 Раздел каждой версии становится описанием её релиза на GitHub. Пишите его до метки версии.
 
+## 1.2.0
+
+- **Video no longer freezes in VK Video and similar players on a Yandex TV.** Some apps send video from the
+  chip's decoder straight to the screen, and any capture stopped it. TV LED now spots such video on its own, about
+  2 seconds before its first frame, stops the capture and turns on the *On protected video* scene. The backlight
+  comes back a few seconds after the video closes. No app needs a scene in *Apps* for this any more; one there
+  still picks that app's own scene.
+- Apps that draw video themselves (Soap4u, SmartTube with its Ambilight fix) keep their colors, after a 2–3 s rest
+  when a video starts.
+- Pause scenes go out one at a time: an app's own scene is no longer covered by an earlier one arriving late.
+
+---
+
+- **Видео в VK Видео и похожих плеерах на телевизоре Яндекса больше не замирает.** Некоторые приложения выводят
+  видео из декодера чипа прямо на экран, и любой захват его останавливал. Теперь TV LED сам замечает такое видео
+  примерно за 2 секунды до первого кадра, останавливает захват и включает сцену *При защищённом видео*. Подсветка
+  возвращается через несколько секунд после закрытия видео. Сцена в *Приложениях* для этого больше не нужна, но
+  если она задана, у приложения будет своя сцена.
+- Приложения, которые рисуют видео сами (Soap4u, SmartTube с исправлением для Ambilight), по-прежнему дают цвета —
+  после паузы в 2–3 с в начале видео.
+- Сцены пауз отправляются по очереди: собственную сцену приложения больше не перекрывает запоздавшая предыдущая.
+
 ## 1.1.0
 
 - **Connect a brand-new Matter light over Bluetooth — no other app needed.** Reset the light, then send its code

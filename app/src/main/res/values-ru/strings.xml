@@ -86,6 +86,7 @@
     <string name="protected_off">Как тёмные сцены</string>
     <string name="protected_off_hint">Без паузы, как тёмные сцены</string>
     <string name="pause_protected">защищённое видео</string>
+    <string name="pause_video">видео, которое захват заморозил бы</string>
     <string name="scene_hint_as_stop">%1$s · как «Выключение подсветки»</string>
     <string name="apps">Приложения</string>
     <string name="apps_none">Везде как обычно</string>
@@ -95,7 +96,7 @@
         <item quantity="many">%1$d приложений со своей сценой</item>
         <item quantity="other">%1$d приложения со своей сценой</item>
     </plurals>
-    <string name="apps_help">◀ ▶ — сцена, пока приложение на экране. Для тех, где видео замирает или не попадает в захват (VK Видео). SmartTube сцена не нужна: включите в нём Настройки → Плеер → Для разработчиков → Исправление Ambilight….</string>
+    <string name="apps_help">◀ ▶ — сцена, пока приложение на экране. Для тех, чьё видео не попадает в захват (VK Видео): на таком видео TV LED сам останавливает захват и включает сцену защищённого видео, а здесь можно выбрать свою. SmartTube сцена не нужна: включите в нём Настройки → Плеер → Для разработчиков → Исправление Ambilight….</string>
     <string name="apps_loading">Ищу приложения…</string>
     <string name="apps_as_usual">Как обычно</string>
     <string name="apps_scene_hint">Пока это приложение на экране</string>

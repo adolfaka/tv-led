@@ -93,6 +93,7 @@
     <string name="protected_off">Like dark scenes</string>
     <string name="protected_off_hint">No pause, as dark scenes</string>
     <string name="pause_protected">protected video</string>
+    <string name="pause_video">video that capture would freeze</string>
     <string name="scene_hint_as_stop">%1$s · as “On stop”</string>
     <string name="apps">Apps</string>
     <string name="apps_none">As usual everywhere</string>
@@ -100,7 +101,7 @@
         <item quantity="one">%1$d app with its own scene</item>
         <item quantity="other">%1$d apps with their own scene</item>
     </plurals>
-    <string name="apps_help">◀ ▶ pick a scene for while an app is on screen. For apps whose video freezes or isn\'t captured (VK Video). SmartTube needs no scene: turn on its Settings → Player → Developer options → Ambilight… fix.</string>
+    <string name="apps_help">◀ ▶ pick a scene for while an app is on screen. For apps whose video isn\'t captured (VK Video): TV LED stops the capture on such video by itself and plays the protected video\'s scene, here you pick one for the app. SmartTube needs no scene: turn on its Settings → Player → Developer options → Ambilight… fix.</string>
     <string name="apps_loading">Looking for apps…</string>
     <string name="apps_as_usual">As usual</string>
     <string name="apps_scene_hint">While this app is on screen</string>
