@@ -3,7 +3,7 @@
 Each version's section becomes the notes of its release on GitHub. Write it before you tag the version.
 Раздел каждой версии становится описанием её релиза на GitHub. Пишите его до метки версии.
 
-## Unreleased
+## 1.3.0
 
 - A light without the pause's scene (a lamp that has no *Gaming*, say) no longer keeps the screen's last color for
   the whole pause: it does what *On stop* says (back to its earlier color, off, or as it is). The scene's row on
