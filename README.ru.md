@@ -43,7 +43,7 @@
 
 ## Снимки экрана
 
-<img src="docs/screenshots/2-settings.webp" width="880" alt="Настройки: скорость реакции, что делать при выключении, сцены для HDMI и сна">
+<img src="docs/screenshots/2-settings.webp" width="880" alt="Настройки: что делать при выключении, сцены для HDMI, сна и защищённого видео">
 <img src="docs/screenshots/3-connect.webp" width="880" alt="Экран ключа Яндекса с QR-кодом и страница, которая открывается на телефоне">
 <img src="docs/screenshots/4-lights.webp" width="880" alt="Экран светильников: у каждого своя часть экрана">
 

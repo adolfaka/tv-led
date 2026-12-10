@@ -16,6 +16,7 @@ import io.tvled.yandex.Light
 import io.tvled.yandex.LightState
 import io.tvled.yandex.YandexApi
 import io.tvled.yandex.YandexIot
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.delay
 import kotlin.concurrent.thread
@@ -24,6 +25,9 @@ import kotlin.concurrent.thread
  * A demo build (-Pdemo): made-up lights, as a real home might have them, to try every screen without touching
  * real lights. Nothing goes to Yandex or to a light.
  */
+
+/** The demo's names in the TV's language, so screenshots in English show English names. */
+private fun tr(ru: String, en: String) = if (Locale.getDefault().language == "ru") ru else en
 
 private val ALL_SCENES = listOf(
     "candle", "christmas", "fairy", "gaming", "miracle", "night", "northern", "party", "reading", "romance", "snake",
@@ -47,12 +51,12 @@ object DemoYandex : YandexApi {
 
     init {
         listOf(
-            Light(DemoIds.STRIP, "Лента", "Гостиная", true, LightState(on = true, hsv = Hsv(30, 60, 100), brightness = 80), ALL_SCENES),
-            Light(DemoIds.FLOOR, "Торшер", "Гостиная", true, LightState(on = true, temperatureK = 3000, brightness = 60),
+            Light(DemoIds.STRIP, tr("Лента", "LED strip"), tr("Гостиная", "Living room"), true, LightState(on = true, hsv = Hsv(30, 60, 100), brightness = 80), ALL_SCENES),
+            Light(DemoIds.FLOOR, tr("Торшер", "Floor lamp"), tr("Гостиная", "Living room"), true, LightState(on = true, temperatureK = 3000, brightness = 60),
                 listOf("candle", "night", "reading", "romance")),
-            Light(DemoIds.BED, "Лампа у кровати", "Спальня", false, LightState(on = false), ALL_SCENES),
-            Light(DemoIds.NIGHT, "Ночник", "Детская", true, LightState(on = true, hsv = Hsv(220, 80, 100), brightness = 20)),
-            Light(DemoIds.KITCHEN, "Подсветка кухни", null, true, LightState(on = false), ALL_SCENES),
+            Light(DemoIds.BED, tr("Лампа у кровати", "Bedside lamp"), tr("Спальня", "Bedroom"), false, LightState(on = false), ALL_SCENES),
+            Light(DemoIds.NIGHT, tr("Ночник", "Night light"), tr("Детская", "Kids' room"), true, LightState(on = true, hsv = Hsv(220, 80, 100), brightness = 20)),
+            Light(DemoIds.KITCHEN, tr("Подсветка кухни", "Kitchen lights"), null, true, LightState(on = false), ALL_SCENES),
         ).forEach { lights[it.id] = it }
     }
 
@@ -78,13 +82,13 @@ object DemoYandex : YandexApi {
         if (lights.containsKey(id)) return
         thread(isDaemon = true) {
             Thread.sleep(ms)
-            add(id, "Лента")
+            add(id, tr("Лента", "LED strip"))
         }
     }
 
     /** A light added that way, again after a restart: the made-up account lives only in memory. */
     fun add(id: String, name: String) {
-        lights[id] = Light(id, name, "Гостиная", true, LightState(on = true, hsv = Hsv(0, 0, 100)), ALL_SCENES)
+        lights[id] = Light(id, name, tr("Гостиная", "Living room"), true, LightState(on = true, hsv = Hsv(0, 0, 100)), ALL_SCENES)
     }
 
     const val NEW = "d3m0-n3w00-"
@@ -152,11 +156,11 @@ object Demo {
         store.update {
             it.copy(
                 lamps = listOf(
-                    Lamp(DemoIds.STRIP, "Лента", Zone.ALL, strip),
-                    Lamp(DemoIds.FLOOR, "Торшер", Zone.LEFT),
-                    Lamp(DemoIds.BED, "Лампа у кровати"),
-                    Lamp(matterOnlyId(alone), "Светильник Matter", Zone.RIGHT, alone),
-                    Lamp(DemoIds.OLD, "Старая лента"),
+                    Lamp(DemoIds.STRIP, tr("Лента", "LED strip"), Zone.ALL, strip),
+                    Lamp(DemoIds.FLOOR, tr("Торшер", "Floor lamp"), Zone.LEFT),
+                    Lamp(DemoIds.BED, tr("Лампа у кровати", "Bedside lamp")),
+                    Lamp(matterOnlyId(alone), tr("Светильник Matter", "Matter light"), Zone.RIGHT, alone),
+                    Lamp(DemoIds.OLD, tr("Старая лента", "Old strip")),
                 ),
             )
         }
