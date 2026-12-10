@@ -44,7 +44,7 @@ No extra hardware, no root. Open source. Built with Claude Code.
 
 ## Screenshots
 
-<img src="docs/screenshots/2-settings.webp" width="880" alt="Settings: reaction speed, what happens on stop, the scenes for HDMI and standby">
+<img src="docs/screenshots/2-settings.webp" width="880" alt="Settings: what happens on stop, the scenes for HDMI, standby and protected video">
 <img src="docs/screenshots/3-connect.webp" width="880" alt="The Yandex key screen with a QR code, and the page it opens on a phone">
 <img src="docs/screenshots/4-lights.webp" width="880" alt="The lights screen: each light gets its own part of the screen">
 

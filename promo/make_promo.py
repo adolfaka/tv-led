@@ -179,14 +179,14 @@ cols = ("#FF7A2F", "#6C4DFF", "#FF3D7F", "#2FC3FF")
 c = background(cols)
 tv(c, SHOTS / "1_home.png", (W - 1240) // 2, 300, 1240, cols)
 heading(c, "TV LED", "Your smart lights follow the screen's colors, live", y=52)
-chips(c, ["Android TV", "Yandex Smart Home", "Autostart", "Dark scenes", "Screen zones"], 214, cols + ("#4CD68A",))
+chips(c, ["Android TV", "Yandex Smart Home", "Matter", "Dark scenes", "Screen zones"], 214, cols + ("#4CD68A",))
 save(c, "1-tv-led.png")
 
 # 2. Settings
 cols = ("#2FC3FF", "#4CD68A", "#6C4DFF", "#2FC3FF")
 c = background(cols)
 tv(c, SHOTS / "2_settings.png", (W - 1300) // 2, 255, 1300, cols)
-heading(c, "Make it yours", "Brightness, saturation, reaction speed and dark scenes, with the remote's arrows")
+heading(c, "Make it yours", "Colors, reaction speed and scenes for HDMI, sleep and protected video, with the remote's arrows")
 save(c, "2-settings.png")
 
 # 3. The key from a phone
@@ -201,10 +201,10 @@ save(c, "3-connect.png")
 cols = ("#FF3D7F", "#6C4DFF", "#FF7A2F", "#2FC3FF")
 c = background(cols)
 tv(c, SHOTS / "4_lamps.png", 90, 290, 1150, cols)
-heading(c, "Any color light", "Strips and bulbs from Yandex Smart Home, each with its own part of the screen")
+heading(c, "Any color light", "Strips and bulbs from Yandex Smart Home and Matter, each with its own part of the screen")
 cards(c, 1300, 290, 530, [
     ("#FF3D7F", "Screen zones", "The strip behind the TV takes the whole screen, a lamp on the left the left edge."),
-    ("#6C4DFF", "Puts it back", "Turn the backlight off and the lights go back to their color before."),
+    ("#6C4DFF", "Over Matter", "Colors go straight to the light on your home network: faster, and without the internet."),
     ("#2FC3FF", "Sleeps with the TV", "The TV goes to standby and the strip switches to the scene you picked."),
 ])
 save(c, "4-lights.png")
