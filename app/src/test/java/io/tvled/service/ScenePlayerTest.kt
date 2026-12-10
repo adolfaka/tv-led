@@ -45,6 +45,17 @@ class ScenePlayerTest {
         val plan = ScenePlayer.plan(PauseScene.GAMING, all, withCloud = true, scenes = scenes)
         assertEquals(listOf(m1, m2, alone.matter), plan.own)
         assertTrue(plan.cloud.isEmpty())
+        assertEquals(listOf(cloud), plan.rest) // does what On stop says
+    }
+
+    @Test fun onlyALightInTheCloudWithoutTheSceneIsLeftToOnStop() {
+        val scenes = mapOf("cloud" to listOf("candle", "night"), "strip" to listOf("gaming"))
+        assertEquals(listOf(cloud), ScenePlayer.plan(PauseScene.GAMING, all, withCloud = true, scenes = scenes).rest)
+        assertTrue(ScenePlayer.plan(PauseScene.NIGHT, all, withCloud = true, scenes = scenes).rest.isEmpty())
+        // A white needs no scene; scenes not known yet (or no key) leave nobody out.
+        assertTrue(ScenePlayer.plan(PauseScene.WHITE, all, withCloud = true, scenes = scenes).rest.isEmpty())
+        assertTrue(ScenePlayer.plan(PauseScene.GAMING, all, withCloud = true, scenes = emptyMap()).rest.isEmpty())
+        assertTrue(ScenePlayer.plan(PauseScene.GAMING, all, withCloud = false, scenes = scenes).rest.isEmpty())
     }
 
     @Test fun samplesFollowTheSettings() {

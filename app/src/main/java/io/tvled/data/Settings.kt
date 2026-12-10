@@ -44,14 +44,14 @@ enum class PauseScene(@StringRes val title: Int, val scene: String?, val whiteK:
 }
 
 /**
- * How fast the lights react. [intervalMs] is how often commands go to the cloud,
- * [smoothMs] is the time constant of the smoothing (longer is smoother): in that time a color goes about two
+ * How fast the lights react. [intervalMs] is how often commands go to the cloud, [matterMs] how often they go to the
+ * lights on Matter (over the LAN: no rate limit, a step lands in tens of ms), [smoothMs] is the time constant of the smoothing (longer is smoother): in that time a color goes about two
  * thirds of the way to a new one.
  */
-enum class Speed(@StringRes val title: Int, @StringRes val hint: Int, val intervalMs: Long, val smoothMs: Long) {
-    FAST(R.string.speed_fast, R.string.speed_fast_hint, 450, 120),
-    NORMAL(R.string.speed_normal, R.string.speed_normal_hint, 800, 300),
-    SMOOTH(R.string.speed_smooth, R.string.speed_smooth_hint, 1500, 800),
+enum class Speed(@StringRes val title: Int, @StringRes val hint: Int, val intervalMs: Long, val matterMs: Long, val smoothMs: Long) {
+    FAST(R.string.speed_fast, R.string.speed_fast_hint, 450, 150, 120),
+    NORMAL(R.string.speed_normal, R.string.speed_normal_hint, 800, 250, 300),
+    SMOOTH(R.string.speed_smooth, R.string.speed_smooth_hint, 1500, 400, 800),
 }
 
 /**
@@ -83,6 +83,10 @@ data class Lamp(
     val localScenes: Boolean = false,
     /** In the backlight. One taken out stays known, with its zone and its Matter link. */
     val active: Boolean = true,
+    /** Its share of the backlight's brightness, in % (10..100): a light near the sofa may want less than the strip. */
+    val brightness: Int = 100,
+    /** Its own white balance step (-3..3), added to [Settings.whiteBalance]: lights of different makes tint differently. */
+    val whiteBalance: Int = 0,
 ) {
     /** On Matter only, not in Yandex. */
     val matterOnly: Boolean get() = id.startsWith(MATTER_ONLY)

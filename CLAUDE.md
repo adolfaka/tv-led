@@ -93,7 +93,7 @@ with a version above it, or `adb install` refuses the downgrade.
 - `matter/MatterLink` + `service/LightSender`: Matter. TV LED joins a light as one more admin (an 11-digit code from
   another admin's pairing window), then colors and "off" go to it over the LAN (Level Control + Color Control with a
   transition); scenes and whites stay with Yandex, a light that fails goes through Yandex for 30 s. The SDK
-  (v1.6.1.0, armeabi-v7a only) is downloaded by the `fetchMatter` Gradle task from the release `matter-1.6.1.0`
+  (v1.6.1.0, armeabi-v7a and arm64-v8a) is downloaded by the `fetchMatter` Gradle task from the release `matter-1.6.1.0-2`
   into `app/matter` (ignored by git); `tools/build_matter.sh` builds it, `-PmatterLocal` uses a local build. A new
   SDK build: a new archive, a new release tag, a new URL and SHA-256 in `app/build.gradle.kts`.
 - `ui/`: Compose for TV. The home screen with a live preview, the key screen, the lights screen.

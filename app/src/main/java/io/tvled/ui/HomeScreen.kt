@@ -50,6 +50,7 @@ import io.tvled.data.Settings
 import io.tvled.data.PauseScene
 import io.tvled.data.StopAction
 import io.tvled.service.Samples
+import io.tvled.service.ScenePlayer
 import io.tvled.service.Trial
 import io.tvled.data.chosen
 import io.tvled.data.needsKey
@@ -76,6 +77,14 @@ fun HomeScreen(vm: AppViewModel, back: Screen? = null, navigate: (Screen) -> Uni
     val st by vm.status.collectAsStateWithLifecycle()
     val s by vm.settings.collectAsStateWithLifecycle()
     val hasToken by vm.hasToken.collectAsStateWithLifecycle()
+    val lampsUi by vm.lamps.collectAsStateWithLifecycle()
+    // Each light's Yandex scenes: a pause's hint names the lights without its scene.
+    LaunchedEffect(hasToken) { if (hasToken && vm.lamps.value !is LampsUi.Loaded) vm.loadLamps() }
+    val sceneLists = (lampsUi as? LampsUi.Loaded)?.lights?.associate { it.id to it.scenes }.orEmpty()
+    val without = { p: PauseScene? ->
+        if (p == null || p == PauseScene.AS_STOP) emptyList()
+        else ScenePlayer.plan(p, s.chosen, hasToken, sceneLists).rest.map { it.name }
+    }
     val context = LocalContext.current
     val mainButton = remember { FocusRequester() }
     val firstRow = remember { FocusRequester() }
@@ -257,17 +266,17 @@ fun HomeScreen(vm: AppViewModel, back: Screen? = null, navigate: (Screen) -> Uni
                 leading = stopGlyph,
             ) { d -> vm.update { it.copy(stopAction = it.stopAction.step(d)) } }
             ValueRow(
-                stringResource(R.string.on_hdmi), sceneTitle(s.hdmiScene, s), sceneHint(s.hdmiScene, R.string.on_hdmi_when),
+                stringResource(R.string.on_hdmi), sceneTitle(s.hdmiScene, s), sceneHint(s.hdmiScene, R.string.on_hdmi_when, without(s.hdmiScene)),
                 leading = { SceneSwatch(s.hdmiScene, stopGlyph) },
             ) { d -> change(Trial.HDMI) { it.copy(hdmiScene = it.hdmiScene.step(d)) } }
             ValueRow(
-                stringResource(R.string.on_standby), sceneTitle(s.standbyScene, s), sceneHint(s.standbyScene, R.string.on_standby_when),
+                stringResource(R.string.on_standby), sceneTitle(s.standbyScene, s), sceneHint(s.standbyScene, R.string.on_standby_when, without(s.standbyScene)),
                 leading = { SceneSwatch(s.standbyScene, stopGlyph) },
             ) { d -> change(Trial.STANDBY) { it.copy(standbyScene = it.standbyScene.step(d)) } }
             ValueRow(
                 stringResource(R.string.on_protected),
                 s.protectedScene?.let { sceneTitle(it, s) } ?: stringResource(R.string.protected_off),
-                s.protectedScene?.let { sceneHint(it, R.string.on_protected_when) } ?: stringResource(R.string.protected_off_hint),
+                s.protectedScene?.let { sceneHint(it, R.string.on_protected_when, without(it)) } ?: stringResource(R.string.protected_off_hint),
                 // No pause: the light does what Dark scenes says on the black picture, so that's its sample.
                 leading = {
                     SceneSwatch(s.protectedScene) {
@@ -377,10 +386,14 @@ private fun sceneTitle(p: PauseScene, s: Settings): String =
     stringResource(if (p == PauseScene.AS_STOP) s.stopAction.title else p.title)
 
 @Composable
-private fun sceneHint(p: PauseScene, @StringRes whenText: Int): String {
+private fun sceneHint(p: PauseScene, @StringRes whenText: Int, without: List<String>): String {
     val time = stringResource(whenText)
-    // The value already names the scene: the hint says only when it plays.
-    return if (p == PauseScene.AS_STOP) stringResource(R.string.scene_hint_as_stop, time) else time
+    // The value already names the scene: the hint says only when it plays, and who hasn't got it.
+    return when {
+        p == PauseScene.AS_STOP -> stringResource(R.string.scene_hint_as_stop, time)
+        without.isNotEmpty() -> stringResource(R.string.scene_hint_without, time, without.joinToString())
+        else -> time
+    }
 }
 
 /** The hints under the button: the text, and whether it's a problem. */
@@ -401,7 +414,7 @@ private fun hints(st: AmbientStatus, s: Settings, hasToken: Boolean, canOverlay:
 }
 
 @Composable
-private fun whiteBalanceText(k: Int): String = when {
+internal fun whiteBalanceText(k: Int): String = when {
     k > 0 -> stringResource(R.string.wb_warmer, k)
     k < 0 -> stringResource(R.string.wb_cooler, -k)
     else -> stringResource(R.string.wb_as_is)

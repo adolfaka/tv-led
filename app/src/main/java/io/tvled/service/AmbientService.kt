@@ -27,6 +27,7 @@ import io.tvled.capture.HdmiSource
 import io.tvled.capture.ScreenCapture
 import io.tvled.capture.ShellCapture
 import io.tvled.capture.VideoPlane
+import io.tvled.data.Lamp
 import io.tvled.data.MatterLight
 import io.tvled.data.PauseScene
 import io.tvled.data.Settings
@@ -37,6 +38,7 @@ import io.tvled.data.withLights
 import io.tvled.engine.ColorEngine
 import io.tvled.engine.ColorMath
 import io.tvled.engine.LightValue
+import io.tvled.engine.ZoneColor
 import io.tvled.matter.Matter
 import io.tvled.matter.MatterState
 import io.tvled.ui.MainActivity
@@ -271,10 +273,17 @@ class AmbientService : Service() {
         if (!paused()) AmbientRuntime.update { it.copy(phase = Phase.RUNNING) }
 
         var failures = 0
-        var lampsOff = false
+        // The lights turned off by "Turn off" in dark scenes.
+        val off = HashSet<String>()
+        // The lights through the cloud get colors no sooner than this: their pace, or a wait after an error.
+        var cloudDueAt = 0L
         while (scope.isActive && !stopping) {
             val settings = store.settings.value.forHour(Calendar.getInstance().get(Calendar.HOUR_OF_DAY))
-            delay(settings.speed.intervalMs)
+            // Lights on Matter get their colors more often: over the LAN there's no rate limit, and a step lands at
+            // once. The ones through the cloud keep its pace.
+            val cloudIds = settings.chosen.filter { !it.viaMatter }.map { it.id }.toSet()
+            val tick = if (settings.chosen.any { it.viaMatter }) settings.speed.matterMs else settings.speed.intervalMs
+            delay(tick)
             if (Tryout.active.value) continue
             if (!paused()) stopEffects()
             // A held capture gives no new frames: the last one says nothing about the screen now.
@@ -282,7 +291,8 @@ class AmbientService : Service() {
             val now = SystemClock.elapsedRealtime()
             val darkFor = engine.darkFor(now)
             val black = engine.emptyFor(now) > 6_000 && now - startedAt > 6_000
-            val zones = engine.snapshot(now, settings.speed.smoothMs).mapValues { ColorMath.toLight(it.value, settings) }
+            val colors = engine.snapshot(now, settings.speed.smoothMs)
+            val zones = colors.mapValues { ColorMath.toLight(it.value, settings) }
             AmbientRuntime.update { it.copy(zones = zones, blackScreen = black) }
 
             // Protected video: fully black frames for a while. When the video plane says it's protected, a moment is
@@ -297,7 +307,7 @@ class AmbientService : Service() {
                 protectedPause = false
                 Log.i(TAG, "resume after protected video")
                 synchronized(sent) { sent.clear() }
-                lampsOff = false
+                off.clear()
                 AmbientRuntime.update { it.copy(phase = Phase.RUNNING, pauseReason = null) }
             } else if (protectedScene != null && emptyFor > protectedAfter &&
                 now - startedAt > protectedAfter
@@ -315,26 +325,29 @@ class AmbientService : Service() {
             // Skip short blackouts (a cut, a transition): the cloud can't keep up and the lights would only twitch.
             if (darkFor in DARK_AFTER_MS..BLACKOUT_HOLD_MS) continue
             val blackNow = darkFor > BLACKOUT_HOLD_MS
+            val cloudDue = now >= cloudDueAt
+            val due = { l: Lamp -> l.id !in cloudIds || cloudDue }
             val commands: List<Pair<LightValue?, LampCommand>> = when {
                 blackNow && settings.darkMode.offOnBlack ->
-                    if (lampsOff) emptyList() else settings.chosen.map { null to LampCommand(it.id, on = false) }
-                else -> {
-                    if (lampsOff) synchronized(sent) { sent.clear() } // after "Turn off" in dark scenes: turn them back on
-                    changedCommands(settings, zones)
-                }
+                    settings.chosen.filter { it.id !in off && due(it) }.map { null to LampCommand(it.id, on = false) }
+                // After "Turn off" in dark scenes they have nothing in [sent]: they get colors, so turn back on.
+                else -> changedCommands(settings, colors, due)
             }
             if (commands.isEmpty()) continue
+            val toCloud = commands.any { it.second.id in cloudIds }
             try {
                 val went = sending.withLock {
                     // A pause may have begun while the colors were worked out.
                     if (paused()) false
-                    else true.also { sender.send(client, commands.map { it.second }, settings.speed.intervalMs.toInt()) }
+                    else true.also { sender.send(client, commands.map { it.second }, tick.toInt()) }
                 }
                 if (!went) continue
-                lampsOff = commands.all { !it.second.on }
+                if (toCloud) cloudDueAt = now + settings.speed.intervalMs - tick / 2
+                commands.forEach { (_, cmd) -> if (cmd.on) off -= cmd.id else off += cmd.id }
                 synchronized(sent) { commands.forEach { (value, cmd) -> if (value != null) sent[cmd.id] = value else sent.remove(cmd.id) } }
-                failures = 0
-                AmbientRuntime.update { it.copy(updates = it.updates + 1, message = null) }
+                // A message about the cloud stays until the cloud answers.
+                if (toCloud) failures = 0
+                AmbientRuntime.update { it.copy(updates = it.updates + 1, message = if (toCloud || cloudIds.isEmpty()) null else it.message) }
             } catch (e: YandexIot.HttpError) {
                 if (e.unauthorized) return shutdown(getString(R.string.msg_key_rejected))
                 failures++
@@ -343,12 +356,13 @@ class AmbientService : Service() {
                 val message = if (e.code == 429) getString(R.string.msg_yandex_busy, ((wait + 999) / 1000).toInt())
                 else getString(R.string.msg_yandex_error, e.message.orEmpty())
                 AmbientRuntime.update { it.copy(message = message) }
-                delay(wait)
+                // The lights on Matter go on meanwhile (they got this round's colors before the cloud's failed).
+                cloudDueAt = SystemClock.elapsedRealtime() + wait
             } catch (e: IOException) {
                 failures++
                 Log.w(TAG, "network: $e")
                 AmbientRuntime.update { it.copy(message = getString(R.string.msg_no_connection)) }
-                delay(backoff(failures))
+                cloudDueAt = SystemClock.elapsedRealtime() + backoff(failures)
             }
         }
     }
@@ -573,21 +587,32 @@ class AmbientService : Service() {
         val client = api
         val plan = ScenePlayer.plan(pause, store.settings.value.chosen, client != null, scenes)
         startEffects(pause, plan.own)
-        if (client == null || plan.cloud.isEmpty()) return
+        if (client == null) return
         val scene = pause.name.lowercase()
-        Log.i(TAG, "pause scene: $scene")
-        val result = ScenePlayer.sendCloud(client, plan.cloud)
-        when {
-            result == null -> Log.w(TAG, "pause scene timed out: $scene")
-            result.isSuccess -> Log.i(TAG, "pause scene sent: $scene")
-            else -> Log.w(TAG, "pause scene failed", result.exceptionOrNull())
+        if (plan.cloud.isNotEmpty()) {
+            Log.i(TAG, "pause scene: $scene")
+            val result = ScenePlayer.sendCloud(client, plan.cloud)
+            when {
+                result == null -> Log.w(TAG, "pause scene timed out: $scene")
+                result.isSuccess -> Log.i(TAG, "pause scene sent: $scene")
+                else -> Log.w(TAG, "pause scene failed", result.exceptionOrNull())
+            }
+        }
+        // A light without the scene doesn't keep the screen's last color for the whole pause.
+        if (plan.rest.isNotEmpty()) {
+            Log.i(TAG, "no $scene on ${plan.rest.joinToString { it.name }}: as on stop")
+            applyStopAction(plan.rest)
         }
         synchronized(sent) { sent.clear() }
     }
 
-    private fun changedCommands(settings: Settings, zones: Map<io.tvled.data.Zone, LightValue>): List<Pair<LightValue?, LampCommand>> =
+    /** The colors for the [due] lights whose color changed enough: each with its own brightness and white balance. */
+    private fun changedCommands(
+        settings: Settings, colors: Map<io.tvled.data.Zone, ZoneColor>, due: (Lamp) -> Boolean,
+    ): List<Pair<LightValue?, LampCommand>> =
         settings.chosen.mapNotNull { lamp ->
-            val value = zones[lamp.zone] ?: return@mapNotNull null
+            if (!due(lamp)) return@mapNotNull null
+            val value = colors[lamp.zone]?.let { ColorMath.toLight(it, settings, lamp) } ?: return@mapNotNull null
             val prev = synchronized(sent) { sent[lamp.id] }
             if (prev != null && !ColorMath.differs(prev, value)) return@mapNotNull null
             value to LampCommand(lamp.id, on = true, hsv = Hsv(value.h, value.s, 100), brightness = value.brightness)
@@ -603,7 +628,8 @@ class AmbientService : Service() {
         Log.i(TAG, "local scene: ${pause.name.lowercase()}")
         effects = scope.launch {
             val link = withContext(Dispatchers.IO) { Matter.get(this@AmbientService) } ?: return@launch
-            ScenePlayer.play(link, scene, lights) {
+            val share = { l: MatterLight -> store.settings.value.lamps.firstOrNull { it.matter == l }?.brightness ?: 100 }
+            ScenePlayer.play(link, scene, lights, share) {
                 store.settings.value.forHour(Calendar.getInstance().get(Calendar.HOUR_OF_DAY)).maxBrightness
             }
         }
@@ -629,16 +655,21 @@ class AmbientService : Service() {
         }.toMap()
     }
 
-    /** Restores the lights, turns them off or leaves them, as the setting says. */
-    private suspend fun applyStopAction() {
-        stopEffects()
+    /**
+     * Restores the lights, turns them off or leaves them, as the setting says: all the chosen ones, or only [only]
+     * (lights only in the cloud that lack a pause's scene; the others play it meanwhile).
+     */
+    private suspend fun applyStopAction(only: List<Lamp>? = null) {
+        if (only == null) stopEffects()
         val client = api
         val settings = store.settings.value
-        if (settings.stopAction == StopAction.RESTORE) restoreMatter(settings)
+        val lamps = only ?: settings.chosen
+        val ids = lamps.map { it.id }.toSet()
+        if (settings.stopAction == StopAction.RESTORE) restoreMatter(lamps)
         val commands = when (settings.stopAction) {
             StopAction.KEEP -> emptyList()
-            StopAction.OFF -> settings.chosen.map { LampCommand(it.id, on = false) }
-            StopAction.RESTORE -> original.map {
+            StopAction.OFF -> lamps.map { LampCommand(it.id, on = false) }
+            StopAction.RESTORE -> original.filter { it.id in ids }.map {
                 LampCommand(
                     it.id,
                     on = it.state.on ?: true,
@@ -657,9 +688,9 @@ class AmbientService : Service() {
         synchronized(sent) { sent.clear() }
     }
 
-    /** Puts the Matter lights back as they were at start. */
-    private suspend fun restoreMatter(settings: Settings) {
-        val lamps = settings.chosen.filter { it.viaMatter && it.id in matterOriginal }
+    /** Puts the Matter lights among [chosen] back as they were at start. */
+    private suspend fun restoreMatter(chosen: List<Lamp>) {
+        val lamps = chosen.filter { it.viaMatter && it.id in matterOriginal }
         if (lamps.isEmpty()) return
         val link = withContext(Dispatchers.IO) { Matter.get(this@AmbientService) } ?: return
         withTimeoutOrNull(8_000) {

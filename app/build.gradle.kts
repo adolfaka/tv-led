@@ -68,7 +68,7 @@ android {
         // The Matter SDK's library is big: compressed in the APK, unpacked on install.
         jniLibs.useLegacyPackaging = true
     }
-    // The Matter SDK (see fetchMatter below): its jars and its native library for 32-bit ARM.
+    // The Matter SDK (see fetchMatter below): its jars and its native library for 32- and 64-bit ARM.
     sourceSets["main"].jniLibs.directories += "matter/jni"
 }
 
@@ -104,10 +104,10 @@ abstract class FetchMatter : DefaultTask() {
     }
 }
 
-val matterTag = "matter-1.6.1.0"
+val matterTag = "matter-1.6.1.0-2"
 val fetchMatter = tasks.register<FetchMatter>("fetchMatter") {
-    url = "https://github.com/adolfaka/tv-led/releases/download/$matterTag/tvled-matter-1.6.1.0.zip"
-    sha256 = "60638e4016d987d4e8eac8d79034400a634c42d9bf7b87de77c6932274a40003"
+    url = "https://github.com/adolfaka/tv-led/releases/download/$matterTag/tvled-matter-1.6.1.0-2.zip"
+    sha256 = "c732f9d0fe19bdc9eea2e3ccf2349bcb038b6f8e703c6b8cb55eada03a5958df"
     dir = layout.projectDirectory.dir("matter")
     val local = providers.gradleProperty("matterLocal").isPresent
     onlyIf { !local }

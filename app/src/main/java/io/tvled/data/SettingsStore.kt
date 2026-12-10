@@ -54,6 +54,7 @@ class SettingsStore(context: Context) {
             nightMax = nightMax?.coerceIn(1, 100),
             nightFrom = nightFrom.mod(24),
             nightTo = nightTo.mod(24),
+            lamps = lamps.map { it.copy(brightness = it.brightness.coerceIn(10, 100), whiteBalance = it.whiteBalance.coerceIn(-3, 3)) },
         )
     }
 
@@ -126,6 +127,8 @@ class SettingsStore(context: Context) {
             cloudColors = l.optBoolean("cloudColors", false),
             localScenes = l.optBoolean("localScenes", false),
             active = l.optBoolean("active", true),
+            brightness = l.optInt("bright", 100),
+            whiteBalance = l.optInt("wb", 0),
         )
     }
 
@@ -135,6 +138,8 @@ class SettingsStore(context: Context) {
             if (it.cloudColors) put("cloudColors", true)
             if (it.localScenes) put("localScenes", true)
             if (!it.active) put("active", false)
+            if (it.brightness != 100) put("bright", it.brightness)
+            if (it.whiteBalance != 0) put("wb", it.whiteBalance)
         }
     })
 

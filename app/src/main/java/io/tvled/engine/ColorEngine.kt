@@ -1,5 +1,6 @@
 package io.tvled.engine
 
+import io.tvled.data.Lamp
 import io.tvled.data.Settings
 import io.tvled.data.Zone
 import kotlin.math.abs
@@ -192,21 +193,30 @@ internal class Crop {
 
 object ColorMath {
     /**
-     * RGB gains for the white balance step [k] (-3..3) of [Settings.whiteBalance]: warmer takes away blue (and a
-     * little green), cooler takes away red. Colors get it too, so a strip that shows white bluish is fixed in all.
+     * RGB gains for the white balance [step]: [Settings.whiteBalance] plus a light's own, -6..6. Warmer takes away
+     * blue (and a little green), cooler takes away red. Colors get it too, so a strip that shows white bluish is
+     * fixed in all.
      */
-    fun whiteGains(k: Int): FloatArray = when {
-        k > 0 -> floatArrayOf(1f, 1f - 0.04f * k, 1f - 0.10f * k)
-        k < 0 -> floatArrayOf(1f + 0.09f * k, 1f + 0.045f * k, 1f)
-        else -> floatArrayOf(1f, 1f, 1f)
+    fun whiteGains(step: Int): FloatArray {
+        val k = step.coerceIn(-6, 6)
+        return when {
+            k > 0 -> floatArrayOf(1f, 1f - 0.04f * k, 1f - 0.10f * k)
+            k < 0 -> floatArrayOf(1f + 0.09f * k, 1f + 0.045f * k, 1f)
+            else -> floatArrayOf(1f, 1f, 1f)
+        }
     }
 
-    fun toLight(c: ZoneColor, s: Settings): LightValue {
-        val g = whiteGains(s.whiteBalance)
+    /**
+     * The light for [c] with [s]; for [lamp], with its own share of the brightness and its white balance step added
+     * to the common one.
+     */
+    fun toLight(c: ZoneColor, s: Settings, lamp: Lamp? = null): LightValue {
+        val g = whiteGains(s.whiteBalance + (lamp?.whiteBalance ?: 0))
         val hsv = rgbToHsv(c.r * g[0], c.g * g[1], c.b * g[2])
         val sat = (hsv[1] * s.saturation / 100f).coerceIn(0f, 1f)
         val range = s.maxBrightness - s.minBrightness
-        val bright = s.minBrightness + range * c.level.coerceIn(0f, 1f).pow(s.darkMode.gamma)
+        val share = (lamp?.brightness ?: 100) / 100f
+        val bright = (s.minBrightness + range * c.level.coerceIn(0f, 1f).pow(s.darkMode.gamma)) * share
         return LightValue(
             h = hsv[0].roundToInt().mod(360),
             s = (sat * 100).roundToInt(),

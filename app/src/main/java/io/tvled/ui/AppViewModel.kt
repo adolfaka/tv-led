@@ -541,6 +541,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         s.withLamp(id) { it.copy(zone = it.zone.step(dir)) }
     }
 
+    /** A light's share of the brightness, in steps of 10%; shown on that light for a few seconds. */
+    fun stepLampBrightness(id: String, dir: Int) {
+        store.update { s -> s.withLamp(id) { it.copy(brightness = (it.brightness + 10 * dir).coerceIn(10, 100)) } }
+        Tryout.showLamp(getApplication(), id, Trial.MAX_BRIGHTNESS)
+    }
+
+    /** A light's own white balance step; shown on that light for a few seconds. */
+    fun stepLampWhite(id: String, dir: Int) {
+        store.update { s -> s.withLamp(id) { it.copy(whiteBalance = (it.whiteBalance + dir).coerceIn(-3, 3)) } }
+        Tryout.showLamp(getApplication(), id, Trial.WHITE_BALANCE)
+    }
+
     override fun onCleared() {
         closeKeyPage()
         closeWifiPage()

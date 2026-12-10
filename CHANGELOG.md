@@ -3,6 +3,36 @@
 Each version's section becomes the notes of its release on GitHub. Write it before you tag the version.
 Раздел каждой версии становится описанием её релиза на GitHub. Пишите его до метки версии.
 
+## Unreleased
+
+- A light without the pause's scene (a lamp that has no *Gaming*, say) no longer keeps the screen's last color for
+  the whole pause: it does what *On stop* says (back to its earlier color, off, or as it is). The scene's row on
+  the home screen names such lights.
+- **Each light's own brightness and white balance.** In *Lights*, a light's card has *Brightness* (10–100% of the
+  common one: a lamp by the sofa can glow softer than the strip) and *Its white balance* (added to the common one,
+  for a light whose white looks different). A change shows on that light alone for a few seconds.
+- **Lights on Matter react faster.** They get colors three times as often as lights through the cloud (every
+  0.25 s at *Normal*), with matching fades; the cloud keeps its pace. An error in the cloud no longer holds them
+  up.
+- **Matter on 64-bit TVs.** TV LED's Matter part used to be built for 32-bit ARM only, and a TV that runs apps as
+  64-bit (most new ones) showed no Matter options at all. It now comes for both.
+
+---
+
+- Светильник без сцены паузы (например, лампа без *Игры*) больше не горит всю паузу последним цветом с экрана: он
+  делает то, что выбрано в *Выключение подсветки* (прежний цвет, выключиться или оставить). Строка сцены на главном
+  экране называет такие светильники.
+- **Своя яркость и свой баланс белого у каждого светильника.** В *Светильниках* в карточке светильника есть
+  *Яркость* (10–100% от общей: лампа у дивана может светить мягче ленты) и *Свой баланс белого* (добавляется к
+  общему, если у светильника белый другого оттенка). Изменение несколько секунд показывается только на этом
+  светильнике.
+- **Светильники на Matter реагируют быстрее.** Они получают цвета втрое чаще, чем светильники через облако (каждые
+  0,25 с при *Обычно*), с плавными переходами под этот темп; облако работает в прежнем темпе. Ошибка облака их
+  больше не задерживает.
+- **Matter на 64-битных телевизорах.** Часть TV LED для Matter была собрана только для 32-битного ARM, и на
+  телевизоре, который запускает приложения как 64-битные (таких большинство среди новых), настроек Matter не было
+  вовсе. Теперь она есть для обоих.
+
 ## 1.2.0
 
 - **Video no longer freezes in VK Video and similar players on a Yandex TV.** Some apps send video from the

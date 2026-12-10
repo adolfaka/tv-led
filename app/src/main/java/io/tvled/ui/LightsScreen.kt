@@ -308,6 +308,17 @@ private fun LightPanel(
         ValueRow(stringResource(R.string.light_zone), stringResource(lamp.zone.title), stringResource(R.string.light_zone_hint)) { d ->
             vm.stepZone(lamp.id, d)
         }
+        // Its own brightness and white, over the common ones: lights of different makes and places differ.
+        ValueRow(
+            stringResource(R.string.light_brightness), "${lamp.brightness}%",
+            if (lamp.brightness == 100) stringResource(R.string.light_brightness_hint_full)
+            else stringResource(R.string.light_brightness_hint, lamp.brightness),
+            canDown = lamp.brightness > 10, canUp = lamp.brightness < 100,
+        ) { d -> vm.stepLampBrightness(lamp.id, d) }
+        ValueRow(
+            stringResource(R.string.light_white), whiteBalanceText(lamp.whiteBalance), stringResource(R.string.light_white_hint),
+            canDown = lamp.whiteBalance > -3, canUp = lamp.whiteBalance < 3,
+        ) { d -> vm.stepLampWhite(lamp.id, d) }
     }
 
     SectionTitle(stringResource(R.string.light_connections), Modifier.padding(start = 0.dp))

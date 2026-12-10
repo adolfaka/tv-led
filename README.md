@@ -20,7 +20,8 @@ No extra hardware, no root. Open source. Built with Claude Code.
 - **The screen's colors on your lights, live.** A strip behind the TV glows with what's on screen, a couple of
   times a second. Black bars of films are left out, gray scenes turn into a soft warm white.
 - **A part of the screen for each light.** The strip takes the whole screen, a lamp on the left the left edge,
-  one on the right the right edge, or the top or bottom.
+  one on the right the right edge, or the top or bottom. Each light can also be dimmer than the others and have
+  its own white balance.
 - **Dark scenes your way.** *Dim* fades the light with the picture, *Soften* keeps dark scenes glowing,
   *Turn off* switches the lights off on a black screen.
 - **Smart pauses.** Switch to a game console on HDMI, and the strip turns to its *Gaming* scene. Turn the TV off,
@@ -108,8 +109,8 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 Release builds are signed with the debug key unless you add your own: copy
 [`keystore.example.properties`](keystore.example.properties) to `keystore.properties` and fill it in.
 
-The first build downloads the [Matter SDK](https://github.com/project-chip/connectedhomeip), prebuilt for 32-bit ARM
-(15 MB, from this repository's release [`matter-1.6.1.0`](https://github.com/adolfaka/tv-led/releases/tag/matter-1.6.1.0)),
+The first build downloads the [Matter SDK](https://github.com/project-chip/connectedhomeip), prebuilt for 32- and 64-bit ARM
+(13 MB, from this repository's release [`matter-1.6.1.0-2`](https://github.com/adolfaka/tv-led/releases/tag/matter-1.6.1.0-2)),
 and checks its SHA-256. To build the SDK yourself instead, see [`tools/build_matter.sh`](tools/build_matter.sh), then
 build the app with `-PmatterLocal`.
 
@@ -130,7 +131,8 @@ build the app with `-PmatterLocal`.
 
 ## Settings
 
-The settings are the same for all the chosen lights. Each row shows what it gives: a small glow of the light, the
+The settings are the same for all the chosen lights (a light's own brightness and white balance are on its card,
+in *Lights*). Each row shows what it gives: a small glow of the light, the
 brightness range, a fade or a motion, or the scene playing. Change a scene with ◀ ▶ and the lights play it
 for 10 seconds; change a brightness, the saturation, the white balance or the speed while the backlight is off and
 they show it on a sample color for a few seconds. Then they go back as they were.
@@ -142,7 +144,7 @@ they show it on a sample color for a few seconds. Then they go back as they were
 | Brightness › At night | At night the lights are no brighter than 70, 50, 30 or 15%. *Night: from* / *until* set the hours (23:00 to 7:00 by default). *Off* by default. |
 | Saturation | ×0.8 to ×2.0: higher makes colors richer. |
 | White balance | Warmer or cooler, 3 steps each way: if white looks bluish on your lights, go warmer. |
-| Reaction | *Fast* (about 0.5 s), *Normal* (0.8 s) or *Smooth* (1.5 s, the softest transitions). |
+| Reaction | *Fast* (about 0.5 s), *Normal* (0.8 s) or *Smooth* (1.5 s, the softest transitions). Lights on Matter get colors three times as often (0.15, 0.25 or 0.4 s). |
 | On stop | *Restore* the lights, *Turn off* or *Keep color*. |
 | On an HDMI input | The scene while an HDMI input is on screen. *Gaming* by default. |
 | When the TV sleeps | The scene while the TV is off. *Night* by default. |
@@ -151,8 +153,9 @@ they show it on a sample color for a few seconds. Then they go back as they were
 | Start with the TV | Turns the backlight on after the TV starts (on TVs with a screen capture dialog it needs *Display over other apps*). |
 | Updates | The version, and what the last check found. OK installs a downloaded update, or checks right away. |
 
-The scenes in the list are the ones a Yandex LED strip accepts. A light that lacks one says so in the log
-(`pause scene failed`), and *Same as on stop* always works.
+The scenes in the list are the ones a Yandex LED strip accepts. A light that lacks the chosen one (and gets its
+colors through Yandex's cloud) does what *On stop* says during that pause; the row's hint names such lights.
+A light on Matter plays TV LED's own version of the scene instead.
 
 ### Updates
 
@@ -169,7 +172,7 @@ Installing an update restarts the app; if the backlight was on, it turns itself 
 
 Yandex lights take commands only through Yandex's cloud, a couple of times a second at best. A light that also
 speaks [Matter](https://csa-iot.org/all-solutions/matter/) over Wi-Fi (the Yandex LED strip does) can take its colors
-from the TV directly, over your home network: they change sooner and more smoothly. Scenes and whites still go
+from the TV directly, over your home network: they change sooner and more smoothly, about four times a second. Scenes and whites still go
 through Yandex, and if the light doesn't answer over Matter, colors go through the cloud for 30 seconds.
 
 TV LED becomes one of the light's Matter admins; the light stays in Yandex with its scenes. Yandex can't open a

@@ -88,6 +88,7 @@
     <string name="pause_protected">защищённое видео</string>
     <string name="pause_video">видео, которое захват заморозил бы</string>
     <string name="scene_hint_as_stop">%1$s · как «Выключение подсветки»</string>
+    <string name="scene_hint_without">%1$s · нет такой сцены: %2$s — как «Выключение подсветки»</string>
     <string name="apps">Приложения</string>
     <string name="apps_none">Везде как обычно</string>
     <plurals name="apps_count">
@@ -282,6 +283,11 @@
     <string name="light_in_backlight_off">Включите, чтобы он менял цвет вместе с экраном</string>
     <string name="light_zone">Часть экрана</string>
     <string name="light_zone_hint">По ней подбирается цвет. ◀ ▶ — сменить</string>
+    <string name="light_brightness">Яркость</string>
+    <string name="light_brightness_hint_full">Как общая. ◀ — сделать этот светильник тусклее остальных</string>
+    <string name="light_brightness_hint">%1$d%% от общей яркости</string>
+    <string name="light_white">Свой баланс белого</string>
+    <string name="light_white_hint">Добавляется к общему: если у этого светильника белый другого оттенка</string>
     <string name="light_connections">Соединения</string>
     <string name="conn_cloud">Облако Яндекса</string>
     <string name="conn_matter">Matter, домашняя сеть</string>
@@ -307,7 +313,7 @@
     <string name="route_scenes_own_hint">Похожие сцены проигрывает TV LED по домашней сети, без облака</string>
     <string name="route_scenes_follow">Пока цвета идут через облако, сцены тоже Яндекса</string>
     <string name="route_cloud_only">Цвета и сцены идут через облако Яндекса.</string>
-    <string name="route_cloud_no_scenes">Цвета идут через облако Яндекса. Сцен у светильника нет: когда на паузе сцена, он остаётся как был.</string>
+    <string name="route_cloud_no_scenes">Цвета идут через облако Яндекса. Сцен у светильника нет: когда на паузе сцена, он делает то, что выбрано в «Выключение подсветки».</string>
     <string name="route_matter_no_scenes">Сцен Яндекса у светильника нет: на паузе сцены проигрывает TV LED по домашней сети.</string>
     <string name="route_no_key">Без ключа Яндекса цвета и сцены идут по домашней сети, сцены проигрывает TV LED.</string>
     <string name="route_matter_only">Цвета и сцены идут по домашней сети, сцены проигрывает TV LED.</string>
