@@ -60,6 +60,13 @@ with a version above it, or `adb install` refuses the downgrade.
   0.5 s when any app has a scene in *Apps* (`Settings.appScenes`); such an app pauses the backlight and holds the
   capture (`ShellCapture.hold`): any capture freezes video that the chip's decoder draws (VK Video;
   SmartTube until its *Ambilight… fix* (TextureView) is on: then its video is captured and plays smoothly).
+- `capture/VideoPlane`: video that any capture would freeze, from `dumpsys SurfaceFlinger` every 0.5 s
+  (`--list` first, ~40 ms; the full dump, ~150 ms, only while a `SurfaceView` exists). `uvm-dma` with no secure
+  `SurfaceView` → OPEN: the capture is held and the *On protected video* scene plays. A non-secure `SurfaceView`
+  without a buffer → PENDING: the capture is held until its first frame shows the kind (a player makes its surface
+  ~2.5 s before the frame, and `uvm-dma` comes with the frame: too late to stop the capture then). The capture also
+  waits for the first check at start and after the TV wakes, and after video it comes back only after 4 s without
+  one: VK Video takes its surface away and makes a new one ~2 s later (preview → film).
 - `capture/HdmiSource`: the active input read in-process from the Yandex firmware's source-info provider
   (`content://com.yandex.tv.source_info`, guarded by `yandex.tv.permission.ACCESS_TV_SOURCE`, which the app holds —
   a `normal` permission). `getActiveSessionSourceInput` gives the current source's type (1007 = HDMI) and id; the

@@ -26,6 +26,7 @@ import io.tvled.capture.HdmiDetector
 import io.tvled.capture.HdmiSource
 import io.tvled.capture.ScreenCapture
 import io.tvled.capture.ShellCapture
+import io.tvled.capture.VideoPlane
 import io.tvled.data.MatterLight
 import io.tvled.data.PauseScene
 import io.tvled.data.Settings
@@ -46,6 +47,7 @@ import io.tvled.yandex.YandexApi
 import io.tvled.yandex.YandexIot
 import java.io.IOException
 import java.util.Calendar
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -101,6 +103,21 @@ class AmbientService : Service() {
     @Volatile private var captureHeld = false
     /** Paused on an app with a scene of its own ("package:SCENE"), from the settings' Apps. */
     @Volatile private var appPause: String? = null
+    /** What [VideoPlane] last said about the video on screen (see [watchPlane]). */
+    @Volatile private var plane = VideoPlane.State.NONE
+    /** The video plane has been checked at least once since the start (or since the TV woke up). */
+    @Volatile private var planeChecked = true
+    /** Paused on video that any capture would freeze (the chip's video plane), with the protected video's scene. */
+    @Volatile private var planePause = false
+    /** When the video surface on screen started waiting for its first frame (0: none waits). */
+    private var pendingSince = 0L
+    /** When an app with a scene of its own left the screen (see [watchPlane]). */
+    private var appLeftAt = 0L
+    /** Pauses' scenes go one at a time (see [applyPause]); [pauseTurn] counts the requests. */
+    private val pausing = Mutex()
+    private val pauseTurn = AtomicInteger()
+    /** Since when [VideoPlane] has answered "safe" in a row (0: it hasn't): the capture comes back after [SAFE_MS]. */
+    private var safeSince = 0L
     private var watcher: Job? = null
     /** The scene of the last pause, to bring it back after a try from the settings. */
     @Volatile private var lastPause: PauseScene? = null
@@ -114,6 +131,9 @@ class AmbientService : Service() {
                     screenOn = false
                     protectedPause = false
                     appPause = null
+                    forgetPlane()
+                    // On waking up, a video may already be on screen: hold the capture until it's checked.
+                    planeChecked = capture !is ShellCapture
                     AmbientRuntime.update { it.copy(phase = Phase.PAUSED, pauseReason = getString(R.string.pause_standby), message = null) }
                     holdCapture()
                     scope.launch { applyPause(store.settings.value.standbyScene) }
@@ -165,9 +185,12 @@ class AmbientService : Service() {
             engine.onFrame(frame, store.settings.value.speed.smoothMs, SystemClock.elapsedRealtime())
         }
         appsChecked = settings.appScenes.isEmpty()
-        captureHeld = !appsChecked
+        // Through the TV's debugging the capture waits for the first look at the video on screen: starting on a
+        // video (even a preview on a menu) that the capture would freeze must not touch it.
+        planeChecked = !shell
+        captureHeld = !appsChecked || !planeChecked
         capture = if (shell) {
-            startShellCapture(onFrame, held = !appsChecked)
+            startShellCapture(onFrame, held = captureHeld)
         } else {
             val code = intent.getIntExtra(EXTRA_CODE, 0)
             @Suppress("DEPRECATION")
@@ -237,9 +260,10 @@ class AmbientService : Service() {
             emptyList()
         }
         matterOriginal = readMatterStates()
-        // "Running" only once frames come (through the TV's debugging this may wait for consent).
-        while (engine.frames == 0L && scope.isActive && !stopping) delay(200)
-        AmbientRuntime.update { it.copy(phase = Phase.RUNNING) }
+        // "Running" only once frames come (through the TV's debugging this may wait for consent), unless a pause
+        // began first (it holds the capture, so no frames may come at all).
+        while (engine.frames == 0L && !paused() && scope.isActive && !stopping) delay(200)
+        if (!paused()) AmbientRuntime.update { it.copy(phase = Phase.RUNNING) }
 
         var failures = 0
         var lampsOff = false
@@ -248,7 +272,8 @@ class AmbientService : Service() {
             delay(settings.speed.intervalMs)
             if (Tryout.active.value) continue
             if (!paused()) stopEffects()
-            if (!screenOn || hdmi != null || appPause != null) continue
+            // A held capture gives no new frames: the last one says nothing about the screen now.
+            if (!screenOn || hdmi != null || appPause != null || planePause || captureHeld) continue
             val now = SystemClock.elapsedRealtime()
             val darkFor = engine.darkFor(now)
             val black = engine.emptyFor(now) > 6_000 && now - startedAt > 6_000
@@ -323,16 +348,16 @@ class AmbientService : Service() {
      * (else `dumpsys tv_input`, [HdmiDetector]). On HDMI: pause, and the scene from the "On HDMI"
      * setting (Gaming by default). If the TV still reports HDMI but a picture has been on screen for
      * 3 s in a row, we're back in apps, so carry on.
-     * With apps that have scenes, the app on screen is asked every 0.5 s (about 0.1 s of the TV's time each): until
-     * then the capture still runs and may freeze such an app's video (see [holdCapture]).
+     * Every 0.5 s the video on screen is asked about ([watchPlane], about 40 ms of the TV's time, 150 ms while a
+     * player's surface is on screen), and with apps that have scenes the app on screen too (about 0.1 s): until then
+     * the capture still runs and may freeze such an app's video (see [holdCapture]).
      */
     private suspend fun watchHdmi(shell: ShellCapture) {
         var first = true
         var hdmiAt = 0L
         while (scope.isActive && !stopping) {
-            val fast = store.settings.value.appScenes.isNotEmpty()
-            // The first check at once: with apps that have scenes the capture waits for it.
-            if (!first) delay(if (fast) APP_CHECK_MS else HDMI_CHECK_MS)
+            // The first check at once: the capture waits for it.
+            if (!first) delay(CHECK_MS)
             first = false
             if (!screenOn) continue
             if (SystemClock.elapsedRealtime() - hdmiAt >= HDMI_CHECK_MS - 100) {
@@ -366,8 +391,66 @@ class AmbientService : Service() {
                 }
             }
             if (hdmi == null) watchApp(shell) else appsChecked = true
+            // An app with a scene or HDMI has a pause of its own; the plane is checked again when it ends, before
+            // the capture comes back.
+            if (hdmi == null && appPause == null) watchPlane(shell) else planeChecked = true
             holdCapture()
         }
+    }
+
+    /**
+     * Asks [VideoPlane] about the video on screen. Video that any capture would freeze (VK Video, SmartTube without
+     * its fix, any other such player) holds the capture and pauses on the protected video's scene. A player's surface
+     * still waiting for its first frame holds the capture too, until it shows which kind it is: that frame comes too
+     * fast to stop the capture after it (at most [PENDING_MAX_MS], for a surface that never gets a frame). The
+     * capture comes back after [SAFE_MS] of safe answers in a row.
+     */
+    private suspend fun watchPlane(shell: ShellCapture) {
+        val dump = withContext(Dispatchers.IO) { shell.query(VideoPlane.QUERY) } ?: return
+        val now = SystemClock.elapsedRealtime()
+        var state = VideoPlane.parse(dump)
+        if (state != VideoPlane.State.PENDING) pendingSince = 0L
+        else if (pendingSince == 0L) pendingSince = now
+        else if (now - pendingSince > PENDING_MAX_MS) state = VideoPlane.State.NONE
+        planeChecked = true
+        if (state == VideoPlane.State.NONE) {
+            if (safeSince == 0L) safeSince = now
+            if (plane != VideoPlane.State.NONE && now - safeSince < SAFE_MS) return
+        } else {
+            safeSince = 0L
+        }
+        if (state != plane) {
+            plane = state
+            Log.i(TAG, "video plane: ${state.name.lowercase()}")
+        }
+        when {
+            // Just after an app with a scene of its own its video surface is still there for a moment: the capture
+            // stays held, but the app's scene stays on rather than the video plane's for a moment.
+            state == VideoPlane.State.OPEN && !planePause && now - appLeftAt > AFTER_APP_MS -> {
+                planePause = true
+                protectedPause = false
+                Log.i(TAG, "pause: video plane")
+                AmbientRuntime.update {
+                    it.copy(phase = Phase.PAUSED, pauseReason = getString(R.string.pause_video), message = null, blackScreen = false)
+                }
+                // With "Like dark scenes" there's no scene: the lights stay as they are, as nothing comes.
+                store.settings.value.protectedScene?.let { scene -> scope.launch { applyPause(scene) } }
+            }
+            state == VideoPlane.State.NONE && planePause -> {
+                planePause = false
+                Log.i(TAG, "resume after video plane")
+                synchronized(sent) { sent.clear() }
+                AmbientRuntime.update { it.copy(phase = Phase.RUNNING, pauseReason = null, message = null) }
+            }
+        }
+    }
+
+    /** Another pause takes over: the video plane is asked again from scratch when it ends. */
+    private fun forgetPlane() {
+        plane = VideoPlane.State.NONE
+        planePause = false
+        pendingSince = 0L
+        safeSince = 0L
     }
 
     /** An app with a scene of its own on screen: pause on that scene; another app: carry on. */
@@ -384,6 +467,7 @@ class AmbientService : Service() {
         appPause = key
         if (scene != null && app != null) {
             protectedPause = false
+            forgetPlane()
             Log.i(TAG, "pause: app $app")
             AmbientRuntime.update {
                 it.copy(phase = Phase.PAUSED, pauseReason = appLabel(app), message = null, blackScreen = false)
@@ -391,6 +475,7 @@ class AmbientService : Service() {
             applyPause(scene)
         } else {
             Log.i(TAG, "resume after app")
+            appLeftAt = SystemClock.elapsedRealtime()
             synchronized(sent) { sent.clear() }
             AmbientRuntime.update { it.copy(phase = Phase.RUNNING, pauseReason = null, message = null) }
         }
@@ -403,6 +488,7 @@ class AmbientService : Service() {
     private fun pauseForHdmi(source: String) {
         protectedPause = false
         appPause = null
+        forgetPlane()
         AmbientRuntime.update {
             it.copy(
                 phase = Phase.PAUSED, pauseReason = getString(R.string.pause_hdmi, source), blackScreen = false,
@@ -424,17 +510,18 @@ class AmbientService : Service() {
         }
     }
 
-    private fun paused() = !screenOn || hdmi != null || appPause != null || protectedPause
+    private fun paused() = !screenOn || hdmi != null || appPause != null || protectedPause || planePause
 
     /**
-     * Holds the capture through the TV's debugging while no picture is needed: the TV asleep, an app with a scene of
-     * its own, or (at the start) until the app on screen is known. Any capture freezes video that a Yandex TV's chip
-     * draws on its own (VK Video, SmartTube), so an app given a scene must not be touched. The HDMI and protected
-     * pauses keep it: they end when a picture comes back.
+     * Holds the capture through the TV's debugging while no picture is needed or it must not be touched: the TV
+     * asleep, an app with a scene of its own, video on the chip's video plane or a player's surface about to show
+     * some, or (at the start) until the app and the video on screen are known. Any capture freezes video that a
+     * Yandex TV's chip draws on its own (VK Video, SmartTube). The HDMI and protected pauses keep it: they end when a
+     * picture comes back.
      */
     private fun holdCapture() {
         val shell = capture as? ShellCapture ?: return
-        val hold = !screenOn || appPause != null || !appsChecked
+        val hold = !screenOn || appPause != null || !appsChecked || !planeChecked || plane != VideoPlane.State.NONE
         if (hold == captureHeld) return
         captureHeld = hold
         if (!hold) engine.forgetTimes()
@@ -445,8 +532,20 @@ class AmbientService : Service() {
      * While paused, turns on the chosen scene: Yandex's own through the cloud, or TV LED's over Matter for the lights
      * set to it (and a light on Matter alone); with no scene chosen, does what On stop says. A white is set over
      * Matter wherever it can be, and without a key every Matter light plays TV LED's scenes.
+     *
+     * One pause's scene at a time, in order: a scene already on its way through the cloud can't be called back, so
+     * a newer one goes after it, and one that waited while a newer came is dropped (leaving VK Video with its own
+     * scene and coming back must not end on the video plane's scene).
      */
     private suspend fun applyPause(pause: PauseScene) {
+        val turn = pauseTurn.incrementAndGet()
+        pausing.withLock {
+            if (turn != pauseTurn.get()) return
+            applyPauseNow(pause)
+        }
+    }
+
+    private suspend fun applyPauseNow(pause: PauseScene) {
         lastPause = pause
         // The colors on their way go first (see [sending]); after that the paused loop sends none.
         sending.withLock { }
@@ -631,7 +730,17 @@ class AmbientService : Service() {
         /** The screen counts as dark when no bright frame came for longer than this (frames come every ~80 ms). */
         private const val DARK_AFTER_MS = 300L
         private const val HDMI_CHECK_MS = 2_000L
-        private const val APP_CHECK_MS = 500L
+        /** How often the app and the video on screen are asked about: a player's surface waits ~2.5 s for a frame. */
+        private const val CHECK_MS = 500L
+        /** A player's surface without a frame for longer than this isn't waiting for one: the capture comes back. */
+        private const val PENDING_MAX_MS = 10_000L
+        /**
+         * Safe answers this long before the capture comes back after video: VK Video takes its surface away and makes
+         * a new one about 2 s later (from a preview to the film), and a capture back in between would meet its frame.
+         */
+        private const val SAFE_MS = 4_000L
+        /** For this long after an app with a scene of its own leaves, the video plane doesn't put its scene on. */
+        private const val AFTER_APP_MS = 3_000L
         private const val ACTION_START = "io.tvled.START"
         private const val ACTION_STOP = "io.tvled.STOP"
         private const val ACTION_START_SHELL = "io.tvled.START_SHELL"

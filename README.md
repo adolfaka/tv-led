@@ -146,8 +146,8 @@ they show it on a sample color for a few seconds. Then they go back as they were
 | On stop | *Restore* the lights, *Turn off* or *Keep color*. |
 | On an HDMI input | The scene while an HDMI input is on screen. *Gaming* by default. |
 | When the TV sleeps | The scene while the TV is off. *Night* by default. |
-| On protected video | The scene while an app's video can't be captured (DRM): after 10 s of fully black frames. *Night* by default; *Like dark scenes* means no pause. |
-| Apps | A scene of its own for an app: while it's on screen the backlight pauses on that scene (VK Video on *Romance*, say) and doesn't capture the screen at all, so the app's video can't freeze. Only on TVs where capture goes through the TV's debugging (Yandex TVs). |
+| On protected video | The scene while an app's video can't be captured: DRM (after 10 s of fully black frames) or video that capture would freeze (at once). *Night* by default; *Like dark scenes* means no pause. |
+| Apps | A scene of its own for an app: while it's on screen the backlight pauses on that scene (VK Video on *Romance*, say) and doesn't capture the screen at all. Only on TVs where capture goes through the TV's debugging (Yandex TVs). |
 | Start with the TV | Turns the backlight on after the TV starts (on TVs with a screen capture dialog it needs *Display over other apps*). |
 | Updates | The version, and what the last check found. OK installs a downloaded update, or checks right away. |
 
@@ -199,9 +199,12 @@ needs a TV with an ARM processor (nearly all of them); elsewhere TV LED shows no
   DRM-protected video (some films in streaming apps) to screen capture. On HDMI the strip turns to the
   scene you picked; on protected video it does too, after 10 seconds of fully black frames, and the backlight comes
   back as soon as a picture does.
-- **Some apps' video freezes while the screen is captured** (VK Video on Yandex TVs). Their video goes from the
-  chip's decoder straight to the screen, and any capture (ours, a screenshot, a screen recording) stops it. Give such
-  apps a scene in *Apps*: while they're on screen TV LED doesn't touch the screen.
+- **No colors from video that capture would freeze** (VK Video on Yandex TVs). Its video goes from the chip's
+  decoder straight to the screen, and any capture (ours, a screenshot, a screen recording) stops it. TV LED spots
+  such video itself (`uvm-dma` in `dumpsys SurfaceFlinger`): as soon as a player gets its video surface ready, about
+  2 s before the first frame, it stops the capture and turns on the *On protected video* scene; the backlight comes
+  back about 4 s after the video is gone. The capture also rests for those 2–3 s at the start of video that turns out to be
+  fine. In *Apps* such an app can get a scene of its own.
 - **SmartTube: turn on its Ambilight fix.** Out of the box its video freezes too. In SmartTube open *Settings →
   Player → Developer options* and turn on *Ambilight/Aspect ratio/Video scale/Screenshots fix*: the app then draws
   video itself, it plays smoothly and its colors reach the lights. If 4K or 60 fps stutters after that, pick 1080p.

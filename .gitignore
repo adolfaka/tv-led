@@ -29,3 +29,7 @@ promo/*.png
 
 # The Matter SDK, downloaded by the build (fetchMatter in app/build.gradle.kts)
 app/matter/
+
+# Local research / audit notes (not for the public repo): capture, video stutter,
+# HWC/UVM/VPP/SmartTube audits, decision matrix. Kept out of git on purpose.
+/research/
