@@ -97,6 +97,21 @@ class ColorEngineTest {
         assertEquals(0L, e.emptyFor(10_000))
     }
 
+    @Test fun buttonInACornerOfProtectedVideo() {
+        // An Apple TV trailer as the capture sees it: black, one button at the bottom right, close to the side.
+        val e = ColorEngine()
+        e.onFrame(frame(160, 90) { x, y -> if (x in 115..153 && y in 75..84) 0xE0E0E0 else 0x000000 }, 300, now = 1_000)
+        assertEquals(0L, e.emptyFor(10_000))
+        assertEquals(9_000L, e.emptyFor(10_000, anywhere = true))
+    }
+
+    @Test fun menuOverProtectedVideoIsAPicture() {
+        // Apple TV's menu over a preview: a row of posters along the bottom, about 13% of the frame.
+        val e = ColorEngine()
+        e.onFrame(frame(160, 90) { x, y -> if (y in 72..83 && x in 4..155) 0xB04030 else 0x000000 }, 300, now = 1_000)
+        assertEquals(0L, e.emptyFor(10_000, anywhere = true))
+    }
+
     @Test fun grayFrameGivesWarmWhite() {
         val f = frame(40, 20) { _, _ -> 0x707070 }
         val light = ColorMath.toLight(FrameAnalyzer.sample(f, Box(0, 0, 40, 20)), Settings())

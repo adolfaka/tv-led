@@ -7,3 +7,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "TvLed"
 include(":app")
+include(":videolab")

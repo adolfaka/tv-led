@@ -146,7 +146,7 @@ they show it on a sample color for a few seconds. Then they go back as they were
 | On stop | *Restore* the lights, *Turn off* or *Keep color*. |
 | On an HDMI input | The scene while an HDMI input is on screen. *Gaming* by default. |
 | When the TV sleeps | The scene while the TV is off. *Night* by default. |
-| On protected video | The scene while an app's video can't be captured: DRM (after 10 s of fully black frames) or video that capture would freeze (at once). *Night* by default; *Like dark scenes* means no pause. |
+| On protected video | The scene while an app's video can't be captured: DRM (after 1 s of black frames on a Yandex TV, 10 s elsewhere) or video that capture would freeze (at once). *Night* by default; *Like dark scenes* means no pause. |
 | Apps | A scene of its own for an app: while it's on screen the backlight pauses on that scene (VK Video on *Romance*, say) and doesn't capture the screen at all. Only on TVs where capture goes through the TV's debugging (Yandex TVs). |
 | Start with the TV | Turns the backlight on after the TV starts (on TVs with a screen capture dialog it needs *Display over other apps*). |
 | Updates | The version, and what the last check found. OK installs a downloaded update, or checks right away. |
@@ -197,8 +197,10 @@ needs a TV with an ARM processor (nearly all of them); elsewhere TV LED shows no
   strobe effects.
 - **No colors from HDMI or protected video.** The TV doesn't pass an HDMI picture (a console, a set-top box) or
   DRM-protected video (some films in streaming apps) to screen capture. On HDMI the strip turns to the
-  scene you picked; on protected video it does too, after 10 seconds of fully black frames, and the backlight comes
-  back as soon as a picture does.
+  scene you picked; on protected video it does too, and the backlight comes back as soon as a picture does. On a
+  Yandex TV, TV LED sees the protected video itself (Apple TV and the like), so the scene comes on a second into
+  the film, even with the player's buttons on screen; menus with a preview playing behind them keep their colors.
+  Elsewhere it waits for 10 seconds of fully black frames.
 - **No colors from video that capture would freeze** (VK Video on Yandex TVs). Its video goes from the chip's
   decoder straight to the screen, and any capture (ours, a screenshot, a screen recording) stops it. TV LED spots
   such video itself (`uvm-dma` in `dumpsys SurfaceFlinger`): as soon as a player gets its video surface ready, about
@@ -219,10 +221,11 @@ needs a TV with an ARM processor (nearly all of them); elsewhere TV LED shows no
 - **Color.** Each zone's color is a weighted average where vivid pixels count most, so a dark blue night sky stays
   blue and gray walls don't wash it out. Frames are smoothed, and a command only goes out when the color changed
   enough to be seen.
-- **Pauses.** Every 2 seconds the app reads `dumpsys tv_input`: when the main TV input session is on a hardware HDMI
-  port, it pauses and sends the HDMI scene. When some app has a scene in *Apps*, the app on screen is read every
-  0.5 seconds (`dumpsys activity activities`), and the screen isn't captured while that app is on it. Screen on and
-  off come from Android's broadcasts.
+- **Pauses.** Every 2 seconds the app asks which input is on: a Yandex TV's firmware answers directly (and the
+  screen isn't captured while an HDMI input is on), other TVs through `dumpsys tv_input`. On HDMI it pauses and
+  sends the HDMI scene. Every 0.5 seconds `dumpsys SurfaceFlinger` tells about the video on screen (see above), and,
+  when some app has a scene in *Apps*, `dumpsys activity activities` tells which app is on screen; the screen isn't
+  captured while that app is on it. Screen on and off come from Android's broadcasts.
 - **Lights.** Commands go to the [Yandex Smart Home API](https://yandex.ru/dev/dialogs/smart-home/doc/concepts/platform-protocol.html)
   (`api.iot.yandex.net`); colors for a light on Matter go to it directly, through the
   [Matter SDK](https://github.com/project-chip/connectedhomeip)'s Android controller (Level Control and Color Control
@@ -243,6 +246,7 @@ needs a TV with an ARM processor (nearly all of them); elsewhere TV LED shows no
 | [`ui/`](app/src/main/java/io/tvled/ui) | The TV screens |
 | [`tools/make_icons.py`](tools/make_icons.py) | The icon, the banner and the logo |
 | [`tools/build_matter.sh`](tools/build_matter.sh) | Builds the Matter SDK for the app |
+| [`tools/videolab.py`](tools/videolab.py), [`videolab/`](videolab) | A test stand: which ways of playing video the capture can read or freezes |
 
 ## Troubleshooting
 

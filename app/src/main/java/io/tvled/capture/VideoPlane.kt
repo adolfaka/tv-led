@@ -7,19 +7,27 @@ package io.tvled.capture
  * On a Yandex TV (Amlogic) a player's `SurfaceView` that the decoder fills directly is shown on the video plane:
  * `uvm-dma` in the hardware composer's "Present layers". Capturing such a screen makes the GPU read the decoder's
  * buffer, and the video stops. A secure layer (DRM, Apple TV) is never read for an ordinary capture, so it doesn't
- * freeze; an app that draws video itself (Soap4u, SmartTube with its Ambilight fix) has no `uvm-dma` at all.
+ * freeze, only comes out black ([State.SECURE]); an app that draws video itself (Soap4u, SmartTube with its Ambilight fix) has no `uvm-dma` at all.
  *
  * A player makes its video surface about 2.5 s before the first frame, and `uvm-dma` comes with that frame: too late
  * to stop the capture. So a new `SurfaceView` without a buffer ([State.PENDING]) already means "stop".
  */
 object VideoPlane {
-    enum class State {
+    enum class State(
+        /** A capture now would freeze the video (or meet its first frame): it must be held. */
+        val freezes: Boolean,
+    ) {
         /** No video surface, or one the capture can read safely. */
-        NONE,
+        NONE(false),
         /** A video surface waits for its first frame: it may land on the video plane. */
-        PENDING,
+        PENDING(true),
         /** Video on the video plane, not secure: a capture would freeze it. */
-        OPEN,
+        OPEN(true),
+        /**
+         * Protected video (DRM, Apple TV) on the video plane: the capture doesn't freeze it, but gets only black.
+         * Apple TV also plays such previews in its menus, so this alone isn't a pause: black frames with it are.
+         */
+        SECURE(false),
     }
 
     /**
@@ -61,10 +69,12 @@ object VideoPlane {
             buffer.find(line)?.let { s.buffer = it.groupValues[1].toInt() > 0 }
         }
         val shown = surfaces.filter { !it.hidden }
+        val secure = shown.any { it.secure && it.buffer }
         return when {
             // The plane is busy and no secure video could be on it: it's the open kind.
-            uvm && shown.none { it.secure && it.buffer } -> State.OPEN
+            uvm && !secure -> State.OPEN
             shown.any { !it.secure && !it.buffer } -> State.PENDING
+            uvm -> State.SECURE
             else -> State.NONE
         }
     }
