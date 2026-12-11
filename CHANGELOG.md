@@ -3,6 +3,20 @@
 Each version's section becomes the notes of its release on GitHub. Write it before you tag the version.
 Раздел каждой версии становится описанием её релиза на GitHub. Пишите его до метки версии.
 
+## Unreleased
+
+- **Window over the screen.** Turn it on under *About*, and while the backlight runs a small window in a corner
+  shows over any app what TV LED sees: the live picture with its zones, the pause or "Follows the screen", frames a
+  second and how fast the lights answer. The remote stays with the app; the capture sees the window black, and the
+  colors leave its place out.
+
+---
+
+- **Окошко поверх экрана.** Включите его в разделе «О приложении», и пока работает подсветка, маленькое окошко в
+  углу показывает поверх любого приложения, что видит TV LED: живую картинку с зонами, паузу или «Следует за
+  экраном», кадры в секунду и как быстро отвечают светильники. Пульт остаётся у приложения; захват видит окошко
+  чёрным, и его место в цвета не попадает.
+
 ## 1.3.0
 
 - A light without the pause's scene (a lamp that has no *Gaming*, say) no longer keeps the screen's last color for

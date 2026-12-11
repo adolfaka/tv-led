@@ -38,6 +38,11 @@ No extra hardware, no root. Open source. Built with Claude Code.
 - **Faster over Matter**, if your light speaks it. Colors go straight to the light over your home network instead
   of through Yandex's cloud: [Matter](#matter-faster-colors) below.
 - **Starts with the TV**, if you like, and shows a live preview of the colors it sends.
+- **Shows what it sees.** Turn on *Window over the screen* (under *About*), and while the backlight runs a small
+  window in a corner over any app (a series, a game) shows the live picture TV LED captures, with the part of the
+  screen each light takes its color from, the pause or "Follows the screen", frames a second and how fast the
+  lights answer. The remote stays with the app; the colors leave the window's place out. On a Yandex TV TV LED
+  allows itself windows over apps through the TV's debugging.
 - **Updates itself.** Once a week the APK from the releases looks for a newer release and downloads it; the home
   screen then says so once, and *Updates* (the last row) installs it through Android's installer, which asks first.
   After an update the backlight turns itself back on if it was on.
@@ -257,7 +262,8 @@ needs a TV with an ARM processor (nearly all of them); elsewhere TV LED shows no
   listen on port 5555, connect it once by USB and run `adb tcpip 5555`. If you declined *Allow USB debugging?*,
   turn the backlight off and on to be asked again.
 - **"Yandex rejected the key".** The token expired or was revoked: add a new one in *Yandex key*.
-- **The lights don't react.** See the log: `adb logcat | grep -E "Ambient |AmbientService|ShellCapture"`.
+- **The lights don't react.** Turn on *Window over the screen*: it names the pause, and says whether the capture
+  gets a picture at all. For more, see the log: `adb logcat | grep -E "Ambient |AmbientService|ShellCapture"`.
 
 ## Privacy
 
@@ -268,7 +274,8 @@ you is sent). Your token
 stays on the TV, encrypted with an Android Keystore key. The key page works only on your home network, at a random
 address, for 5 minutes, and closes after the first accepted key. It is plain HTTP inside your home network (a
 TV can't have a certificate phones trust), so open it on your own Wi-Fi, not on a guest or public one. Screen frames never leave the TV: only the
-resulting colors go to Yandex.
+resulting colors go to Yandex. *Window over the screen* keeps one small frame in memory, and only while the
+backlight is on.
 
 ## Credits
 

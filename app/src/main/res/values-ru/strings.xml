@@ -331,4 +331,18 @@
     <string name="matter_new_start">Начать</string>
     <string name="matter_pick_fresh">только что появился</string>
     <string name="matter_pick_all">Показать все светильники Яндекса</string>
+
+    <!-- The window over the screen -->
+    <string name="overlay_running">Следует за экраном</string>
+    <string name="overlay_paused">Пауза: %1$s</string>
+    <string name="overlay_held">Захват остановлен</string>
+    <string name="overlay_waiting">Ждём первый кадр</string>
+    <string name="overlay_title">Окошко поверх экрана</string>
+    <string name="overlay_hint">Что видит TV LED — в углу, поверх любых приложений, пока работает подсветка</string>
+    <string name="overlay_hint_grant">TV LED разрешит себе окна поверх приложений через отладку ТВ, когда подсветка включится</string>
+    <string name="overlay_hint_settings">Разрешите TV LED показ поверх других приложений в настройках ТВ</string>
+    <string name="overlay_fps">%1$d к/с</string>
+    <string name="overlay_still">картинка не меняется</string>
+    <string name="overlay_matter">Matter %1$d мс</string>
+    <string name="overlay_cloud">Яндекс %1$d мс</string>
 </resources>

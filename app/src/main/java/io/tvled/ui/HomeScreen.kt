@@ -65,6 +65,8 @@ import io.tvled.service.ConsentActivity
 import io.tvled.service.Phase
 import io.tvled.update.Updates
 import android.widget.Toast
+import android.content.Intent
+import androidx.core.net.toUri
 
 private val MIN_OPTIONS = listOf(1, 3, 5, 10, 15, 20, 30, 40, 50)
 private val MAX_OPTIONS = listOf(20, 30, 40, 50, 60, 70, 80, 90, 100)
@@ -302,6 +304,29 @@ fun HomeScreen(vm: AppViewModel, back: Screen? = null, navigate: (Screen) -> Uni
             ) { on -> vm.update { it.copy(autostart = on) } }
 
             SectionTitle(stringResource(R.string.section_about))
+            val canOverlay = SystemSettings.canDrawOverlays(context)
+            val consent = ConsentActivity.systemConsentAvailable(context)
+            ToggleRow(
+                stringResource(R.string.overlay_title),
+                s.overlay,
+                stringResource(
+                    when {
+                        !s.overlay || canOverlay -> R.string.overlay_hint
+                        consent -> R.string.overlay_hint_settings
+                        else -> R.string.overlay_hint_grant
+                    },
+                ),
+                leading = { Glyph(Glyphs.Tv, dim = !s.overlay) },
+            ) { on ->
+                vm.update { it.copy(overlay = on) }
+                // Where Android has the screen for it, it asks there; on a Yandex TV the backlight allows it itself.
+                if (on && !canOverlay && consent) runCatching {
+                    context.startActivity(
+                        Intent(SystemSettings.ACTION_MANAGE_OVERLAY_PERMISSION, ("package:" + context.packageName).toUri())
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }
+            }
             val ready = update.kind == Updates.Kind.READY && Updates.ready(context, update)
             NavRow(
                 stringResource(R.string.updates),

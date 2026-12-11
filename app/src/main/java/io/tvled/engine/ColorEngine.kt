@@ -32,6 +32,16 @@ data class Box(val x0: Int, val y0: Int, val x1: Int, val y1: Int) {
     /** Each edge within [px] of [o]'s. */
     fun near(o: Box, px: Int = 2) =
         abs(x0 - o.x0) <= px && abs(y0 - o.y0) <= px && abs(x1 - o.x1) <= px && abs(y1 - o.y1) <= px
+
+    fun has(x: Int, y: Int) = x in x0 until x1 && y in y0 until y1
+}
+
+/** A part of the screen in fractions of its width and height (0..1), whatever the frame's size. */
+data class Area(val left: Float, val top: Float, val right: Float, val bottom: Float) {
+    fun box(width: Int, height: Int) = Box(
+        (left * width).toInt(), (top * height).toInt(),
+        kotlin.math.ceil(right * width).toInt(), kotlin.math.ceil(bottom * height).toInt(),
+    )
 }
 
 object FrameAnalyzer {
@@ -93,7 +103,7 @@ object FrameAnalyzer {
      * areas barely count, while dark but colored ones (a night-blue sky) keep their color.
      * Brightness is taken over all pixels.
      */
-    fun sample(f: Frame, box: Box): ZoneColor {
+    fun sample(f: Frame, box: Box, skip: Box? = null): ZoneColor {
         var rs = 0.0
         var gs = 0.0
         var bs = 0.0
@@ -103,6 +113,10 @@ object FrameAnalyzer {
         for (y in box.y0 until box.y1) {
             var i = y * f.rowStride + box.x0 * f.pixelStride
             for (x in box.x0 until box.x1) {
+                if (skip != null && skip.has(x, y)) {
+                    i += f.pixelStride
+                    continue
+                }
                 val r = f.data[i].toInt() and 0xFF
                 val g = f.data[i + 1].toInt() and 0xFF
                 val b = f.data[i + 2].toInt() and 0xFF
@@ -133,15 +147,17 @@ object FrameAnalyzer {
      * With [anywhere] the marks may also touch the sides: for when protected video is known to be on screen, and all
      * that shows is the player's own buttons over it (Apple TV's trailers put one in a corner).
      */
-    fun empty(f: Frame, anywhere: Boolean = false): Boolean {
+    fun empty(f: Frame, anywhere: Boolean = false, skip: Box? = null): Boolean {
         var lo = 255
-        for (y in 0 until f.height) for (x in 0 until f.width) lo = min(lo, maxChannel(f, x, y))
+        for (y in 0 until f.height) for (x in 0 until f.width) {
+            if (skip == null || !skip.has(x, y)) lo = min(lo, maxChannel(f, x, y))
+        }
         if (lo > EMPTY_MAX) return false
         val side = f.width * EMPTY_SIDE_PCT / 100
         val most = f.width * f.height * EMPTY_TEXT_PCT / 100
         var marks = 0
         for (y in 0 until f.height) for (x in 0 until f.width) {
-            if (maxChannel(f, x, y) <= lo + EMPTY_SPREAD) continue
+            if (skip != null && skip.has(x, y) || maxChannel(f, x, y) <= lo + EMPTY_SPREAD) continue
             if (!anywhere && (x < side || x >= f.width - side) || ++marks > most) return false
         }
         return true
@@ -301,14 +317,31 @@ class ColorEngine {
         filledSince = 0L
     }
 
+    /** The part of the last frame the colors come from (black bars cut off). */
+    @Volatile var content: Box? = null
+        private set
+
+    /**
+     * A part of the screen to leave out: TV LED's own window over the screen. It's secure, so the capture sees it
+     * black, and neither that black nor (on a mirror that shows it) its picture may count.
+     */
+    @Volatile var hidden: Area? = null
+
+    /** [hidden] in the last frame's pixels. */
+    @Volatile var skip: Box? = null
+        private set
+
     fun onFrame(f: Frame, smoothMs: Long, now: Long) {
         val content = crop.update(FrameAnalyzer.content(f), Box(0, 0, f.width, f.height))
-        val samples = Zone.entries.associateWith { FrameAnalyzer.sample(f, FrameAnalyzer.zoneBox(content, it)) }
+        this.content = content
+        val skip = hidden?.box(f.width, f.height)
+        this.skip = skip
+        val samples = Zone.entries.associateWith { FrameAnalyzer.sample(f, FrameAnalyzer.zoneBox(content, it), skip) }
         val dark = (samples[Zone.ALL]?.level ?: 0f) <= 0.02f
         darkSince = if (!dark) 0L else if (darkSince == 0L) now else darkSince
-        val empty = FrameAnalyzer.empty(f) // flat on its own: an even (6, 6, 6) is just above "dark"
+        val empty = FrameAnalyzer.empty(f, skip = skip) // flat on its own: an even (6, 6, 6) is just above "dark"
         emptySince = if (!empty) 0L else if (emptySince == 0L) now else emptySince
-        val bare = empty || FrameAnalyzer.empty(f, anywhere = true)
+        val bare = empty || FrameAnalyzer.empty(f, anywhere = true, skip = skip)
         bareSince = if (!bare) 0L else if (bareSince == 0L) now else bareSince
         filledSince = if (empty) 0L else if (filledSince == 0L) now else filledSince
         synchronized(lock) {
