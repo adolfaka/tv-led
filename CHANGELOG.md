@@ -3,7 +3,7 @@
 Each version's section becomes the notes of its release on GitHub. Write it before you tag the version.
 Раздел каждой версии становится описанием её релиза на GitHub. Пишите его до метки версии.
 
-## Unreleased
+## 1.4.0
 
 - **Window over the screen.** Turn it on under *About*, and while the backlight runs a small window in a corner
   shows over any app what TV LED sees: the live picture with its zones, the pause or "Follows the screen", frames a
