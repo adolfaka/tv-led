@@ -96,6 +96,12 @@ with a version above it, or `adb install` refuses the downgrade.
   (v1.6.1.0, armeabi-v7a and arm64-v8a) is downloaded by the `fetchMatter` Gradle task from the release `matter-1.6.1.0-2`
   into `app/matter` (ignored by git); `tools/build_matter.sh` builds it, `-PmatterLocal` uses a local build. A new
   SDK build: a new archive, a new release tag, a new URL and SHA-256 in `app/build.gradle.kts`.
+- `service/Overlay` + `Sight`: *Window over the screen*: a small copy of the captured frame twice a second, frames
+  a second and how long Matter and Yandex took, in a corner over every app while the backlight runs
+  (`TYPE_APPLICATION_OVERLAY`, `FLAG_SECURE`: the capture sees it black, `ColorEngine.hidden` leaves its place out
+  of the colors and of "empty", and its own picture draws that place as the window). On a Yandex TV the service
+  allows it with `appops set … SYSTEM_ALERT_WINDOW allow` over its own debugging connection. While it's shown
+  `adb shell screencap` gives an empty file (a secure window): take screenshots with it off.
 - `ui/`: Compose for TV. The home screen with a live preview, the key screen, the lights screen.
 
 ## Not obvious (checked on a Yandex TV YNDX-00092, Android 11)

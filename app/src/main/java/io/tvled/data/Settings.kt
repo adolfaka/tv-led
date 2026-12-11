@@ -164,6 +164,8 @@ data class Settings(
      */
     val protectedScene: PauseScene? = PauseScene.NIGHT,
     val autostart: Boolean = false,
+    /** A small window over every app while the backlight runs: what TV LED sees ([io.tvled.service.Overlay]). */
+    val overlay: Boolean = false,
     /** At night (from [nightFrom] to [nightTo] o'clock) the lights are no brighter than this, in %. null: off. */
     val nightMax: Int? = null,
     /** Apps with a scene of their own: while one is on screen the backlight pauses on its scene (package → scene). */

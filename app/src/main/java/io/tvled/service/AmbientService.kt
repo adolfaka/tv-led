@@ -73,6 +73,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  */
 class AmbientService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val overlay by lazy { Overlay(this) }
     private val store by lazy { App.store(this) }
     private val engine = ColorEngine()
     private var projection: MediaProjection? = null
@@ -189,13 +190,17 @@ class AmbientService : Service() {
         AmbientRuntime.update { AmbientStatus(phase = Phase.STARTING) }
 
         val onFrame: (io.tvled.engine.Frame) -> Unit = { frame ->
-            engine.onFrame(frame, store.settings.value.speed.smoothMs, SystemClock.elapsedRealtime())
+            val now = SystemClock.elapsedRealtime()
+            engine.onFrame(frame, store.settings.value.speed.smoothMs, now)
+            Sight.onFrame(frame, engine.content, now)
         }
         appsChecked = settings.appScenes.isEmpty()
         // Through the TV's debugging the capture waits for the first look at the video on screen: starting on a
         // video (even a preview on a menu) that the capture would freeze must not touch it.
         planeChecked = !shell
         captureHeld = !appsChecked || !planeChecked
+        Sight.started()
+        Sight.held(captureHeld)
         capture = if (shell) {
             startShellCapture(onFrame, held = captureHeld)
         } else {
@@ -222,7 +227,58 @@ class AmbientService : Service() {
         receiverRegistered = true
         loop = scope.launch { run() }
         scope.launch { followTryout() }
+        scope.launch { followOverlay() }
         (capture as? ShellCapture)?.let { shell -> watcher = scope.launch { watchHdmi(shell) } }
+    }
+
+    /**
+     * *Window over the screen*: shown over every app while the backlight runs (not over TV LED itself, nor while the
+     * TV sleeps), refreshed twice a second. On a TV without a capture dialog (a Yandex TV) Android has no screen to
+     * allow windows over apps: TV LED allows them itself over the TV's debugging, as the person asked by turning it
+     * on.
+     */
+    private suspend fun followOverlay() {
+        var asked = false
+        while (scope.isActive && !stopping) {
+            val s = store.settings.value
+            val want = s.overlay && screenOn && !Sight.isOpen
+            if (want && !asked && !android.provider.Settings.canDrawOverlays(this)) {
+                val shell = capture as? ShellCapture
+                val answer = shell?.let { withContext(Dispatchers.IO) { it.query("appops set $packageName SYSTEM_ALERT_WINDOW allow") } }
+                // Not connected yet: ask again next time.
+                if (shell == null || answer != null) asked = true
+                if (answer != null) Log.i(TAG, "overlay allowed over the TV's debugging")
+            }
+            val show = want && android.provider.Settings.canDrawOverlays(this)
+            val st = AmbientRuntime.status.value
+            val sight = Sight.state.value
+            val now = SystemClock.elapsedRealtime()
+            val title = when {
+                sight.held && st.phase != Phase.PAUSED -> getString(R.string.overlay_held)
+                st.phase == Phase.RUNNING -> getString(R.string.overlay_running)
+                st.phase == Phase.PAUSED -> getString(R.string.overlay_paused, st.pauseReason.orEmpty())
+                else -> getString(R.string.status_starting)
+            }
+            val line = buildList {
+                when {
+                    sight.held || st.phase == Phase.PAUSED -> Unit
+                    sight.frameAt == 0L -> add(getString(R.string.overlay_waiting))
+                    now - sight.frameAt >= 2_000 -> add(getString(R.string.overlay_still))
+                    else -> add(getString(R.string.overlay_fps, sight.fps))
+                }
+                if (s.chosen.any { it.viaMatter }) sight.matterMs?.let { add(getString(R.string.overlay_matter, it)) }
+                if (s.chosen.any { !it.viaMatter }) sight.cloudMs?.let { add(getString(R.string.overlay_cloud, it)) }
+            }.joinToString(" · ")
+            withContext(Dispatchers.Main) {
+                if (show) overlay.show() else overlay.hide()
+                overlay.update(
+                    Sight.latest(), s.chosen.map { it.zone }.distinct(), title, st.phase == Phase.RUNNING && !sight.held,
+                    line, dim = sight.held || st.phase == Phase.PAUSED,
+                )
+            }
+            engine.hidden = overlay.area
+            delay(OVERLAY_MS)
+        }
     }
 
     /** Capture through the TV's debugging: says so when the TV waits for consent or debugging is unavailable. */
@@ -558,6 +614,7 @@ class AmbientService : Service() {
             hdmi != null && hdmiFromFirmware
         if (hold == captureHeld) return
         captureHeld = hold
+        Sight.held(hold)
         if (!hold) engine.forgetTimes()
         shell.hold(hold)
     }
@@ -728,6 +785,8 @@ class AmbientService : Service() {
             api = null
             AmbientRuntime.update { AmbientStatus(phase = Phase.STOPPED, message = message) }
             withContext(Dispatchers.Main) {
+                overlay.hide()
+                engine.hidden = null
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
             }
@@ -736,6 +795,7 @@ class AmbientService : Service() {
 
     override fun onDestroy() {
         scope.cancel()
+        overlay.hide()
         if (AmbientRuntime.status.value.phase != Phase.STOPPED) {
             AmbientRuntime.update { it.copy(phase = Phase.STOPPED, zones = emptyMap()) }
         }
@@ -783,6 +843,7 @@ class AmbientService : Service() {
         /** The screen counts as dark when no bright frame came for longer than this (frames come every ~80 ms). */
         private const val DARK_AFTER_MS = 300L
         private const val HDMI_CHECK_MS = 2_000L
+        private const val OVERLAY_MS = 500L
         /** A Yandex TV's player for its inputs (HDMI, aerial): on screen whenever an input is. */
         private const val INPUT_PLAYER = "com.yandex.tv.live"
         /** How often the app and the video on screen are asked about: a player's surface waits ~2.5 s for a frame. */

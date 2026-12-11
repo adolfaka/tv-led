@@ -32,6 +32,7 @@ object AmbientRuntime {
         val before = _status.value
         _status.update(transform)
         val after = _status.value
+        if (after.phase == Phase.STOPPED && before.phase != Phase.STOPPED) Sight.stopped()
         if (after.message != before.message && after.message != null) Log.i("Ambient", "message: ${after.message}")
         if (after.blackScreen != before.blackScreen) Log.i("Ambient", "blackScreen=${after.blackScreen}")
         if (after.phase != before.phase) Log.i("Ambient", "phase=${after.phase}")

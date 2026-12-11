@@ -28,16 +28,30 @@ internal class LightSender(private val context: Context, private val lamps: () -
     suspend fun send(client: YandexApi?, commands: List<LampCommand>, transitionMs: Int) {
         val byId = lamps().associateBy { it.id }
         val (local, cloud) = commands.partition { byId[it.id]?.viaMatter == true }
+        // How long each way took, for the "What TV LED sees" screen.
+        var matterMs: Int? = null
         if (local.isNotEmpty()) {
             val link = withContext(Dispatchers.IO) { Matter.get(context) }
             if (link != null) coroutineScope {
-                local.map { c -> async { setLocal(link, byId.getValue(c.id).matter!!, c, transitionMs) } }.awaitAll()
+                val from = SystemClock.elapsedRealtime()
+                val ok = local.map { c -> async { setLocal(link, byId.getValue(c.id).matter!!, c, transitionMs) } }.awaitAll()
+                if (ok.any { it }) matterMs = (SystemClock.elapsedRealtime() - from).toInt()
             }
         }
-        if (cloud.isNotEmpty() && client != null) withContext(Dispatchers.IO) { client.send(cloud) }
+        var cloudMs: Int? = null
+        if (cloud.isNotEmpty() && client != null) {
+            val from = SystemClock.elapsedRealtime()
+            try {
+                withContext(Dispatchers.IO) { client.send(cloud) }
+                cloudMs = (SystemClock.elapsedRealtime() - from).toInt()
+            } finally {
+                Sight.sent(matterMs, cloudMs)
+            }
+        } else Sight.sent(matterMs, null)
     }
 
-    private suspend fun setLocal(link: MatterApi, light: MatterLight, c: LampCommand, transitionMs: Int) {
+    /** Whether the light took it. */
+    private suspend fun setLocal(link: MatterApi, light: MatterLight, c: LampCommand, transitionMs: Int): Boolean =
         runCatching {
             val k = c.temperatureK
             when {
@@ -52,8 +66,7 @@ internal class LightSender(private val context: Context, private val lamps: () -
                 failedAt[light.node] = now
                 Log.w(TAG, "matter ${light.node.toString(16)}: ${it.message}")
             }
-        }
-    }
+        }.isSuccess
 
     private companion object {
         const val TAG = "LightSender"

@@ -1,6 +1,7 @@
 package io.tvled.ui
 
 import android.os.Bundle
+import io.tvled.service.Sight
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -25,6 +26,17 @@ class MainActivity : ComponentActivity() {
         setContent {
             TvLedTheme { AppRoot() }
         }
+    }
+
+    // The window over the screen isn't shown over TV LED itself.
+    override fun onResume() {
+        super.onResume()
+        Sight.isOpen = true
+    }
+
+    override fun onPause() {
+        Sight.isOpen = false
+        super.onPause()
     }
 }
 

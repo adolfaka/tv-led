@@ -78,6 +78,7 @@ class SettingsStore(context: Context) {
                     if (it == OFF) null else enumOr(it, PauseScene.NIGHT)
                 },
                 autostart = o.optBoolean("autostart", false),
+                overlay = o.optBoolean("overlay", false),
                 nightMax = o.optInt("nightMax", -1).takeIf { it > 0 },
                 appScenes = o.optJSONObject("apps")?.let { apps ->
                     apps.keys().asSequence().mapNotNull { pkg ->
@@ -109,6 +110,7 @@ class SettingsStore(context: Context) {
             .put("standbyScene", s.standbyScene.name)
             .put("protectedScene", s.protectedScene?.name ?: OFF)
             .put("autostart", s.autostart)
+            .put("overlay", s.overlay)
             .put("nightMax", s.nightMax ?: -1)
             .put("apps", JSONObject().also { o -> s.appScenes.forEach { (pkg, scene) -> o.put(pkg, scene.name) } })
             .apply { s.newMatter?.let { put("newMatter", json(it)) } }

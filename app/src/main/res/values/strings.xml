@@ -335,4 +335,18 @@
     <string name="matter_new_start">Start</string>
     <string name="matter_pick_fresh">just showed up</string>
     <string name="matter_pick_all">Show all Yandex lights</string>
+
+    <!-- The window over the screen -->
+    <string name="overlay_running">Follows the screen</string>
+    <string name="overlay_paused">Paused: %1$s</string>
+    <string name="overlay_held">Capture held</string>
+    <string name="overlay_waiting">Waiting for the first frame</string>
+    <string name="overlay_title">Window over the screen</string>
+    <string name="overlay_hint">What TV LED sees, in a corner over any app, while the backlight runs</string>
+    <string name="overlay_hint_grant">TV LED will allow itself windows over apps through the TV\'s debugging when the backlight starts</string>
+    <string name="overlay_hint_settings">Allow TV LED to display over other apps in the TV\'s settings</string>
+    <string name="overlay_fps">%1$d fps</string>
+    <string name="overlay_still">picture is still</string>
+    <string name="overlay_matter">Matter %1$d ms</string>
+    <string name="overlay_cloud">Yandex %1$d ms</string>
 </resources>
