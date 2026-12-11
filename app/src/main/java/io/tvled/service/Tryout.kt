@@ -21,9 +21,11 @@ import io.tvled.yandex.Light
 import io.tvled.yandex.YandexApi
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -86,6 +88,11 @@ object Tryout {
     private const val SETTLE_MS = 400L
     private const val SCENE_MS = 10_000L
     private const val LOOK_MS = 5_000L
+    private const val BLINK_HUE = 210
+    private const val BLINKS = 3
+    private const val BLINK_ON_MS = 600L
+    private const val BLINK_OFF_MS = 400L
+    private const val CLOUD_BLINK_MS = 2_500L
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val _active = MutableStateFlow(false)
@@ -134,6 +141,30 @@ object Tryout {
     /** Plays [scene] (an app's, say); null or "as on stop": the lights go back now. */
     fun showScene(context: Context, scene: PauseScene?) = start(context) { scene(scene) }
 
+    /**
+     * Makes [lamp] blink bright blue, to tell which one it is: three times over Matter, once for a while through the
+     * cloud (slower); the backlight waits meanwhile, then the light goes back. True when the light took a command.
+     * (Matter's own Identify is no use here: the Yandex strip accepts it and doesn't blink.)
+     */
+    fun blink(context: Context, lamp: Lamp): Deferred<Boolean> {
+        val app = context.applicationContext
+        val before = job
+        return scope.async {
+            before?.cancelAndJoin()
+            val store = App.store(app)
+            val running = AmbientRuntime.status.value.phase != Phase.STOPPED
+            // While the backlight runs it puts back the lights it drives; any other light is put back here.
+            val restore = !running || store.settings.value.chosen.none { it.id == lamp.id }
+            val s = session ?: begin(app, listOf(lamp), restore).also { session = it }
+            _active.value = true
+            try {
+                Runner(app, s, store.settings.value).blink(lamp)
+            } finally {
+                end(app)
+            }
+        }.also { job = it }
+    }
+
     private fun start(context: Context, what: suspend Runner.(Settings) -> Unit) {
         val app = context.applicationContext
         val before = job
@@ -143,7 +174,7 @@ object Tryout {
             val store = App.store(app)
             if (store.settings.value.chosen.isEmpty()) return@launch end(app)
             val running = AmbientRuntime.status.value.phase != Phase.STOPPED
-            val s = session ?: begin(app, running).also { session = it }
+            val s = session ?: begin(app, store.settings.value.chosen, restore = !running).also { session = it }
             _active.value = true
             Runner(app, s, store.settings.value).what(store.settings.value)
             end(app)
@@ -188,6 +219,23 @@ object Tryout {
             runCatching { withContext(Dispatchers.IO) { client.send(commands) } }.onFailure { Log.w(TAG, "as on stop: ${it.message}") }
         }
 
+        suspend fun blink(lamp: Lamp): Boolean {
+            val sender = LightSender(context) { listOf(lamp) }
+            val blue = LampCommand(lamp.id, on = true, hsv = Hsv(BLINK_HUE, 100, 100), brightness = 100)
+            val off = LampCommand(lamp.id, on = false)
+            suspend fun send(c: LampCommand) = runCatching { sender.send(session.client, listOf(c), 0) }
+                .onFailure { Log.w(TAG, "blink: ${it.message}") }.isSuccess
+            if (!lamp.viaMatter) return send(blue).also { delay(CLOUD_BLINK_MS) }
+            var ok = false
+            repeat(BLINKS) {
+                ok = send(blue) or ok
+                delay(BLINK_ON_MS)
+                send(off)
+                delay(BLINK_OFF_MS)
+            }
+            return ok
+        }
+
         suspend fun look(trial: Trial, only: String? = null) {
             val shown = if (only == null) lamps else lamps.filter { it.id == only }
             val values = shown.associate { it.id to Samples.of(trial, settings, it) }
@@ -211,10 +259,9 @@ object Tryout {
         }
     }
 
-    /** Reads how the lights are, unless the backlight runs (it puts its colors back itself). */
-    private suspend fun begin(context: Context, running: Boolean): Session {
+    /** Reads how [lamps] are, if they're to be put back ([restore]; while the backlight runs it does that itself). */
+    private suspend fun begin(context: Context, lamps: List<Lamp>, restore: Boolean): Session {
         val store = App.store(context)
-        val lamps = store.settings.value.chosen
         val client = store.token()?.let(YandexApi::of)
         val all = if (client == null || lamps.none { it.inYandex }) emptyList() else try {
             withContext(Dispatchers.IO) { client.lights() }
@@ -223,8 +270,8 @@ object Tryout {
             emptyList()
         }
         val cloudIds = lamps.filter { it.inYandex }.map { it.id }.toSet()
-        val matter = if (running) emptyMap() else readMatter(context, lamps.filter { it.matter != null })
-        return Session(client, all.associate { it.id to it.scenes }, !running, all.filter { it.id in cloudIds }, matter)
+        val matter = if (!restore) emptyMap() else readMatter(context, lamps.filter { it.matter != null })
+        return Session(client, all.associate { it.id to it.scenes }, restore, all.filter { it.id in cloudIds }, matter)
     }
 
     private suspend fun readMatter(context: Context, lamps: List<Lamp>): Map<String, MatterState> {

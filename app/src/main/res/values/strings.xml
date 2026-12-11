@@ -324,6 +324,7 @@
     <string name="light_blink">Blink</string>
     <string name="light_blinking">The light is blinking…</string>
     <string name="light_blinked">Done: the light blinked.</string>
+    <string name="light_blink_failed">The light didn’t answer. Is it on and online?</string>
     <string name="matter_remove_light">Remove the light</string>
     <string name="confirm_unlink">Disconnect for sure?</string>
     <string name="confirm_remove">Remove for sure?</string>

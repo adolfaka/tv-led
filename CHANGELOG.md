@@ -3,6 +3,24 @@
 Each version's section becomes the notes of its release on GitHub. Write it before you tag the version.
 Раздел каждой версии становится описанием её релиза на GitHub. Пишите его до метки версии.
 
+## Unreleased
+
+- **Blink** on a light's screen makes it blink for real: three times in blue over Matter, once for a while through
+  Yandex; the backlight waits meanwhile, then the light goes back. The Yandex strip ignored Matter's own "show
+  yourself" command, so nothing happened.
+- An app with a scene of its own (VK Video…) stops the capture at once, before its scene goes out through Yandex
+  (that can take seconds, enough for the video to freeze). A moment between two apps, when the TV names none, no
+  longer ends the pause.
+
+---
+
+- **«Мигнуть»** на экране светильника теперь действительно мигает: три раза синим через Matter, один раз подольше
+  через Яндекс; подсветка тем временем ждёт, потом светильник возвращается как был. Лента Яндекса пропускала
+  Matter-команду «покажи себя», и ничего не происходило.
+- Приложение со своей сценой (VK Видео…) останавливает захват сразу, ещё до того, как его сцена уйдёт через Яндекс
+  (это бывает несколько секунд, и видео успевало зависнуть). Миг между двумя приложениями, когда ТВ не называет
+  ни одного, больше не снимает паузу.
+
 ## 1.4.0
 
 - **Window over the screen.** Turn it on under *About*, and while the backlight runs a small window in a corner

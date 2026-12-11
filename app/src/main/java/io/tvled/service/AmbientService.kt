@@ -121,6 +121,8 @@ class AmbientService : Service() {
     private var pendingSince = 0L
     /** When an app with a scene of its own left the screen (see [watchPlane]). */
     private var appLeftAt = 0L
+    /** Since when the app on screen has had no name (0: it has one; see [watchApp]). */
+    private var appUnknownSince = 0L
     /** Pauses' scenes go one at a time (see [applyPause]); [pauseTurn] counts the requests. */
     private val pausing = Mutex()
     private val pauseTurn = AtomicInteger()
@@ -542,12 +544,21 @@ class AmbientService : Service() {
         safeSince = 0L
     }
 
-    /** An app with a scene of its own on screen: pause on that scene; another app: carry on. */
+    /**
+     * An app with a scene of its own on screen: hold the capture now, then pause on that scene; another app: carry on.
+     * An answer that names no app (between two apps nothing is resumed for a moment) changes nothing: the pause, or
+     * the hold at the start, lasts until an app is named, or [APP_UNKNOWN_MS] without one.
+     */
     private suspend fun watchApp(shell: ShellCapture) {
         val rules = store.settings.value.appScenes
         val app = if (rules.isEmpty()) null else {
             val dump = withContext(Dispatchers.IO) { shell.query(ForegroundApp.QUERY) } ?: return
-            ForegroundApp.parse(dump)
+            val named = ForegroundApp.parse(dump)
+            val now = SystemClock.elapsedRealtime()
+            if (named != null) appUnknownSince = 0L
+            else if (appUnknownSince == 0L) appUnknownSince = now
+            if (named == null && now - appUnknownSince < APP_UNKNOWN_MS) return
+            named
         }
         appsChecked = true
         val scene = app?.let { rules[it] }
@@ -561,7 +572,9 @@ class AmbientService : Service() {
             AmbientRuntime.update {
                 it.copy(phase = Phase.PAUSED, pauseReason = appLabel(app), message = null, blackScreen = false)
             }
-            applyPause(scene)
+            // The capture stops first: the scene can take seconds through the cloud, and the app's video would freeze.
+            holdCapture()
+            scope.launch { applyPause(scene) }
         } else {
             Log.i(TAG, "resume after app")
             appLeftAt = SystemClock.elapsedRealtime()
@@ -857,6 +870,8 @@ class AmbientService : Service() {
         private const val SAFE_MS = 4_000L
         /** For this long after an app with a scene of its own leaves, the video plane doesn't put its scene on. */
         private const val AFTER_APP_MS = 3_000L
+        /** An app's name missing this long means no app (a launcher with nothing resumed, a dump of another kind). */
+        private const val APP_UNKNOWN_MS = 3_000L
         private const val ACTION_START = "io.tvled.START"
         private const val ACTION_STOP = "io.tvled.STOP"
         private const val ACTION_START_SHELL = "io.tvled.START_SHELL"

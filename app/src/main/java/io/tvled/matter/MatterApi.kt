@@ -26,9 +26,6 @@ interface MatterApi {
     suspend fun state(light: MatterLight): MatterState
 
     suspend fun restore(light: MatterLight, state: MatterState)
-
-    /** Makes the light show itself (it blinks) for [seconds], to tell it from the others. */
-    suspend fun identify(light: MatterLight, seconds: Int)
 }
 
 /** The Matter side of TV LED, real or made up. */

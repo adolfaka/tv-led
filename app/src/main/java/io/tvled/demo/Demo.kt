@@ -149,7 +149,6 @@ object DemoMatter : MatterApi {
 
     override suspend fun restore(light: MatterLight, state: MatterState) { states[light.node] = state }
 
-    override suspend fun identify(light: MatterLight, seconds: Int) = delay(300)
 }
 
 /** The demo's first start: a Yandex key and a few chosen lights, among them one on Matter alone and one gone. */
