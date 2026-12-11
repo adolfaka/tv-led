@@ -3,7 +3,7 @@
 Each version's section becomes the notes of its release on GitHub. Write it before you tag the version.
 Раздел каждой версии становится описанием её релиза на GitHub. Пишите его до метки версии.
 
-## Unreleased
+## 1.4.1
 
 - **Blink** on a light's screen makes it blink for real: three times in blue over Matter, once for a while through
   Yandex; the backlight waits meanwhile, then the light goes back. The Yandex strip ignored Matter's own "show
