@@ -355,11 +355,6 @@ class MatterLink private constructor(context: Context) : MatterApi {
         }
     }
 
-    override suspend fun identify(light: MatterLight, seconds: Int) {
-        val ptr = connect(light.node)
-        call { cb -> ChipClusters.IdentifyCluster(ptr, light.endpoint).identify(cb, seconds) }
-    }
-
     /** A session with [node] (CASE, kept by the SDK between calls). */
     private suspend fun connect(node: Long): Long = withTimeout(CONNECT_TIMEOUT_MS) {
         suspendCancellableCoroutine { c ->

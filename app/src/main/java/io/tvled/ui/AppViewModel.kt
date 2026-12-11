@@ -507,33 +507,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setLocalScenes(id: String, own: Boolean) = store.update { s -> s.withLamp(id) { it.copy(localScenes = own) } }
 
     /**
-     * Makes the light show itself, to tell which one it is: over Matter it blinks on its own; through the cloud it
-     * turns bright blue for a moment and goes back as it was ([light]: what Yandex says of it now).
+     * Makes the light blink, to tell which one it is ([Tryout.blink]); [light]: what Yandex says of it, for a light
+     * TV LED doesn't have yet.
      */
     fun blink(lampId: String, light: Light?) {
-        val lamp = settings.value.lamp(lampId)
-        val matter = lamp?.matter
-        if (matter != null) return matterJob(lampId, R.string.light_blinking) { link ->
-            link.identify(matter, 6)
-            MatterUi(message = str(R.string.light_blinked))
-        }
-        val token = store.token() ?: return
-        val was = light?.state ?: return
         if (_matter.value.busy != null) return
+        val lamp = settings.value.lamp(lampId) ?: light?.let { Lamp(it.id, it.name) } ?: return
         _matter.value = MatterUi(busy = lampId, message = str(R.string.light_blinking))
         viewModelScope.launch {
-            _matter.value = try {
-                withContext(Dispatchers.IO) {
-                    val api = YandexApi.of(token)
-                    api.send(listOf(LampCommand(lampId, on = true, hsv = Hsv(210, 100, 100), brightness = 100)))
-                    delay(2_500)
-                    api.send(listOf(LampCommand(lampId, on = was.on ?: true, hsv = was.hsv, temperatureK = was.temperatureK,
-                        brightness = was.brightness, scene = was.scene)))
-                }
-                MatterUi(message = str(R.string.light_blinked))
-            } catch (e: IOException) {
-                MatterUi(message = str(R.string.key_yandex_error, e.message.orEmpty()), error = true)
-            }
+            val ok = Tryout.blink(getApplication(), lamp).await()
+            _matter.value = if (ok) MatterUi(message = str(R.string.light_blinked))
+            else MatterUi(message = str(R.string.light_blink_failed), error = true)
         }
     }
 

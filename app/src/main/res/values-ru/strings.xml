@@ -320,6 +320,7 @@
     <string name="light_blink">Мигнуть</string>
     <string name="light_blinking">Светильник мигает…</string>
     <string name="light_blinked">Готово: светильник мигнул.</string>
+    <string name="light_blink_failed">Светильник не ответил. Он включён и в сети?</string>
     <string name="matter_remove_light">Убрать светильник</string>
     <string name="confirm_unlink">Точно отключить?</string>
     <string name="confirm_remove">Точно убрать?</string>
