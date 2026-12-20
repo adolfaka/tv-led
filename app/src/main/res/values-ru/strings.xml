@@ -346,4 +346,19 @@
     <string name="overlay_still">картинка не меняется</string>
     <string name="overlay_matter">Matter %1$d мс</string>
     <string name="overlay_cloud">Яндекс %1$d мс</string>
+    <string name="speed_adaptive">Адаптивно</string>
+    <string name="speed_adaptive_hint">Плавно внутри сцены, быстро при смене сцены</string>
+    <string name="profile">Профиль</string>
+    <string name="profile_hint">Изменив яркость, насыщенность или реакцию, вы сохраните новый профиль «Свой».</string>
+    <string name="profile_custom">Свой</string>
+    <string name="profile_cinema">Кино</string>
+    <string name="profile_games">Игры</string>
+    <string name="profile_sport">Спорт</string>
+    <string name="profile_night">Ночь</string>
+    <string name="profile_vivid">Насыщенный</string>
+    <string name="soften">Смягчать вспышки</string>
+    <string name="soften_hint">Пропускать короткие скачки яркости</string>
+    <string name="sleep_timer">Таймер сна</string>
+    <string name="sleep_left">Осталось %1$d мин</string>
+    <string name="sleep_hint">За последние 30 секунд приглушает подсветку, затем выключает светильники. ТВ остаётся включённым.</string>
 </resources>

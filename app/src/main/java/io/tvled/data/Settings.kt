@@ -51,6 +51,7 @@ enum class PauseScene(@StringRes val title: Int, val scene: String?, val whiteK:
 enum class Speed(@StringRes val title: Int, @StringRes val hint: Int, val intervalMs: Long, val matterMs: Long, val smoothMs: Long) {
     FAST(R.string.speed_fast, R.string.speed_fast_hint, 450, 150, 120),
     NORMAL(R.string.speed_normal, R.string.speed_normal_hint, 800, 250, 300),
+    ADAPTIVE(R.string.speed_adaptive, R.string.speed_adaptive_hint, 650, 180, 450),
     SMOOTH(R.string.speed_smooth, R.string.speed_smooth_hint, 1500, 400, 800),
 }
 
@@ -152,6 +153,9 @@ data class Settings(
     /** White balance, -3 (cooler) to 3 (warmer); 0 is as is. See [io.tvled.engine.ColorMath.whiteGains]. */
     val whiteBalance: Int = 0,
     val speed: Speed = Speed.NORMAL,
+    val softenFlashes: Boolean = false,
+    val profile: Profile = Profile.CUSTOM,
+    val savedCustom: Tuning? = null,
     val darkMode: DarkMode = DarkMode.DIM,
     val stopAction: StopAction = StopAction.RESTORE,
     /** The scene while an HDMI input (a PS5) is on screen. */

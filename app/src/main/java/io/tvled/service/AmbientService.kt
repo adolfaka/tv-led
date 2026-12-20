@@ -194,7 +194,8 @@ class AmbientService : Service() {
 
         val onFrame: (io.tvled.engine.Frame) -> Unit = { frame ->
             val now = SystemClock.elapsedRealtime()
-            engine.onFrame(frame, store.settings.value.speed.smoothMs, now)
+            val tuning = store.settings.value
+            engine.onFrame(frame, tuning.speed.smoothMs, now, tuning.speed == io.tvled.data.Speed.ADAPTIVE, tuning.softenFlashes)
             Sight.onFrame(frame, engine.content, now)
         }
         appsChecked = settings.appScenes.isEmpty()
@@ -243,6 +244,16 @@ class AmbientService : Service() {
             }
         }
         loop = scope.launch { run() }
+        scope.launch(Dispatchers.Main) {
+            while (!stopping) {
+                val left = SleepTimer.active.value?.remaining(SystemClock.elapsedRealtime())
+                if (left == 0L) {
+                    shutdown(null, sleep = true)
+                    break
+                }
+                delay(minOf(left ?: 1000L, 1000L))
+            }
+        }
         scope.launch { followTryout() }
         scope.launch { followOverlay() }
         (capture as? ShellCapture)?.let { shell -> watcher = scope.launch { watchHdmi(shell) } }
@@ -351,7 +362,8 @@ class AmbientService : Service() {
         // The lights through the cloud get colors no sooner than this: their pace, or a wait after an error.
         var cloudDueAt = 0L
         while (scope.isActive && !stopping) {
-            val settings = store.settings.value.forHour(Calendar.getInstance().get(Calendar.HOUR_OF_DAY))
+            val base = store.settings.value.forHour(Calendar.getInstance().get(Calendar.HOUR_OF_DAY))
+            val settings = SleepTimer.active.value?.fade(base, SystemClock.elapsedRealtime()) ?: base
             // Lights on Matter get their colors more often: over the LAN there's no rate limit, and a step lands at
             // once. The ones through the cloud keep its pace.
             val cloudIds = settings.chosen.filter { !it.viaMatter }.map { it.id }.toSet()
@@ -659,7 +671,7 @@ class AmbientService : Service() {
     private suspend fun applyPause(pause: PauseScene) {
         val turn = pauseTurn.incrementAndGet()
         pausing.withLock {
-            if (turn != pauseTurn.get()) return
+            if (stopping || turn != pauseTurn.get()) return
             applyPauseNow(pause)
         }
     }
@@ -744,14 +756,15 @@ class AmbientService : Service() {
      * Restores the lights, turns them off or leaves them, as the setting says: all the chosen ones, or only [only]
      * (lights only in the cloud that lack a pause's scene; the others play it meanwhile).
      */
-    private suspend fun applyStopAction(only: List<Lamp>? = null) {
+    private suspend fun applyStopAction(only: List<Lamp>? = null, sleep: Boolean = false) {
         if (only == null) stopEffects()
         val client = api
         val settings = store.settings.value
         val lamps = only ?: settings.chosen
         val ids = lamps.map { it.id }.toSet()
-        if (settings.stopAction == StopAction.RESTORE) restoreMatter(lamps)
-        val commands = when (settings.stopAction) {
+        val action = if (sleep) StopAction.OFF else settings.stopAction
+        if (action == StopAction.RESTORE) restoreMatter(lamps)
+        val commands = when (action) {
             StopAction.KEEP -> emptyList()
             StopAction.OFF -> lamps.map { LampCommand(it.id, on = false) }
             StopAction.RESTORE -> original.filter { it.id in ids }.map {
@@ -790,9 +803,10 @@ class AmbientService : Service() {
         }
     }
 
-    private fun shutdown(message: String?) {
+    private fun shutdown(message: String?, sleep: Boolean = false) {
         if (stopping) return
         stopping = true
+        SleepTimer.clear()
         stopEffects()
         setWasRunning(this, false)
         loop?.cancel()
@@ -808,7 +822,10 @@ class AmbientService : Service() {
         }
         AmbientRuntime.update { it.copy(phase = Phase.STOPPING, message = message) }
         scope.launch {
-            if (screenOn && hdmi == null) applyStopAction()
+            if (sleep) pausing.withLock {
+                sending.withLock { applyStopAction(sleep = true) }
+            }
+            else if (screenOn && hdmi == null) applyStopAction()
             hdmi = null
             api = null
             AmbientRuntime.update { AmbientStatus(phase = Phase.STOPPED, message = message) }
@@ -822,6 +839,7 @@ class AmbientService : Service() {
     }
 
     override fun onDestroy() {
+        SleepTimer.clear()
         scope.cancel()
         overlay.hide()
         if (AmbientRuntime.status.value.phase != Phase.STOPPED) {

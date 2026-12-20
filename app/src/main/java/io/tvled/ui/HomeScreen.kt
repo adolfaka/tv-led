@@ -47,6 +47,10 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import io.tvled.data.Settings
+import io.tvled.data.Profile
+import io.tvled.data.selectProfile
+import io.tvled.service.SleepTimer
+import android.os.SystemClock
 import io.tvled.data.PauseScene
 import io.tvled.data.StopAction
 import io.tvled.service.Samples
@@ -175,9 +179,18 @@ fun HomeScreen(vm: AppViewModel, back: Screen? = null, navigate: (Screen) -> Uni
             SectionTitle(stringResource(R.string.section_color), note = stringResource(R.string.for_all_lights))
             // Each change shows on the lights for a few seconds (Tryout), and its row's picture shows it too.
             fun change(trial: Trial, transform: (Settings) -> Settings) {
-                vm.update(transform)
+                vm.update { old ->
+                    val updated = transform(old)
+                    if (trial in listOf(Trial.MIN_BRIGHTNESS, Trial.MAX_BRIGHTNESS, Trial.SATURATION, Trial.SPEED))
+                        updated.copy(profile = Profile.CUSTOM, savedCustom = null)
+                    else updated
+                }
                 vm.tryOut(trial)
             }
+            ValueRow(
+                stringResource(R.string.profile), stringResource(s.profile.title), stringResource(R.string.profile_hint),
+                leading = { RangeBar(s.minBrightness, s.maxBrightness) },
+            ) { d -> vm.update { it.selectProfile(it.profile.step(d)) } }
             // Brightness: one row for the range; OK opens the minimum, the maximum and the night's cap under it.
             ExpandRow(
                 stringResource(R.string.brightness),
@@ -261,7 +274,29 @@ fun HomeScreen(vm: AppViewModel, back: Screen? = null, navigate: (Screen) -> Uni
                 leading = { MotionSwatch((s.speed.smoothMs * 3).toInt().coerceIn(250, 2400)) },
             ) { d -> change(Trial.SPEED) { it.copy(speed = it.speed.step(d)) } }
 
+            ToggleRow(
+                stringResource(R.string.soften), s.softenFlashes, stringResource(R.string.soften_hint),
+                leading = { Glyph(Glyphs.Moon, dim = !s.softenFlashes) },
+            ) { on -> vm.update { it.copy(softenFlashes = on) } }
+
             SectionTitle(stringResource(R.string.section_behavior))
+            if (running) {
+                val timer by SleepTimer.active.collectAsStateWithLifecycle()
+                var now by remember { mutableStateOf(SystemClock.elapsedRealtime()) }
+                LaunchedEffect(timer) {
+                    while (timer != null) {
+                        now = SystemClock.elapsedRealtime()
+                        kotlinx.coroutines.delay(1000)
+                    }
+                }
+                ValueRow(
+                    stringResource(R.string.sleep_timer),
+                    timer?.let { stringResource(R.string.sleep_left, (it.remaining(now) + 59_999) / 60_000) }
+                        ?: stringResource(R.string.night_off),
+                    stringResource(R.string.sleep_hint),
+                    leading = { Glyph(Glyphs.Clock, dim = timer == null) },
+                ) { d -> SleepTimer.step(d, SystemClock.elapsedRealtime()) }
+            }
             val stopGlyph: @Composable () -> Unit = { Glyph(stopIcon(s.stopAction), dim = true) }
             ValueRow(
                 stringResource(R.string.on_stop), stringResource(s.stopAction.title), stringResource(s.stopAction.hint),

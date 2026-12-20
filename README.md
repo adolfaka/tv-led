@@ -149,7 +149,10 @@ they show it on a sample color for a few seconds. Then they go back as they were
 | Brightness › At night | At night the lights are no brighter than 70, 50, 30 or 15%. *Night: from* / *until* set the hours (23:00 to 7:00 by default). *Off* by default. |
 | Saturation | ×0.8 to ×2.0: higher makes colors richer. |
 | White balance | Warmer or cooler, 3 steps each way: if white looks bluish on your lights, go warmer. |
-| Reaction | *Fast* (about 0.5 s), *Normal* (0.8 s) or *Smooth* (1.5 s, the softest transitions). Lights on Matter get colors three times as often (0.15, 0.25 or 0.4 s). |
+| Profile | Cinema, Games, Sport, Night or Vivid. Custom restores your brightness range, saturation and reaction. Editing these saves a new Custom profile. |
+| Reaction | Fast, Normal, Adaptive or Smooth. Adaptive responds quickly to cuts and smooths smaller changes. |
+| Soften flashes | Holds sudden increases in brightness for 0.2 seconds. Off by default. |
+| Sleep timer | While running, choose 15, 30, 60 or 90 minutes. Screen colors dim over the last 30 seconds. At expiry all selected lights turn off, even during a pause. Stopping manually cancels the timer. |
 | On stop | *Restore* the lights, *Turn off* or *Keep color*. |
 | On an HDMI input | The scene while an HDMI input is on screen. *Gaming* by default. |
 | When the TV sleeps | The scene while the TV is off. *Night* by default. |

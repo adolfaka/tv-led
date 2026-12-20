@@ -350,4 +350,19 @@
     <string name="overlay_still">picture is still</string>
     <string name="overlay_matter">Matter %1$d ms</string>
     <string name="overlay_cloud">Yandex %1$d ms</string>
+    <string name="speed_adaptive">Adaptive</string>
+    <string name="speed_adaptive_hint">Smooth within a scene, fast on cuts</string>
+    <string name="profile">Profile</string>
+    <string name="profile_hint">Editing brightness, saturation or reaction saves a new Custom profile.</string>
+    <string name="profile_custom">Custom</string>
+    <string name="profile_cinema">Cinema</string>
+    <string name="profile_games">Games</string>
+    <string name="profile_sport">Sport</string>
+    <string name="profile_night">Night</string>
+    <string name="profile_vivid">Vivid</string>
+    <string name="soften">Soften flashes</string>
+    <string name="soften_hint">Ignore brief jumps in brightness</string>
+    <string name="sleep_timer">Sleep timer</string>
+    <string name="sleep_left">%1$d min left</string>
+    <string name="sleep_hint">Dims the backlight over the last 30 seconds, then turns off the lights. The TV stays on.</string>
 </resources>

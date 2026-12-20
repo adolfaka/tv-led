@@ -331,7 +331,10 @@ class ColorEngine {
     @Volatile var skip: Box? = null
         private set
 
-    fun onFrame(f: Frame, smoothMs: Long, now: Long) {
+    private val fastUntil = mutableMapOf<Zone, Long>()
+    private val holdUntil = mutableMapOf<Zone, Long>()
+
+    fun onFrame(f: Frame, smoothMs: Long, now: Long, adaptive: Boolean = false, softenFlashes: Boolean = false) {
         val content = crop.update(FrameAnalyzer.content(f), Box(0, 0, f.width, f.height))
         this.content = content
         val skip = hidden?.box(f.width, f.height)
@@ -346,6 +349,20 @@ class ColorEngine {
         filledSince = if (empty) 0L else if (filledSince == 0L) now else filledSince
         synchronized(lock) {
             move(now, smoothMs)
+            for ((zone, sample) in samples) {
+                val previous = target[zone] ?: sample
+                val current = state[zone] ?: sample
+                // Hold a sudden bright target briefly. Never extend the hold on repeated frames.
+                if (!softenFlashes || sample.level - current.level < 0.35f) {
+                    holdUntil.remove(zone)
+                } else if (sample.level - previous.level >= 0.35f && zone !in holdUntil) {
+                    holdUntil[zone] = now + 200
+                }
+                val jump = maxOf(abs(sample.r - previous.r), abs(sample.g - previous.g),
+                    abs(sample.b - previous.b), abs(sample.level - previous.level))
+                if (!adaptive) fastUntil.remove(zone)
+                else if (jump >= 0.45f) fastUntil[zone] = maxOf(now, holdUntil[zone] ?: now) + 300
+            }
             target.putAll(samples)
             for ((zone, s) in samples) state.getOrPut(zone) { s }
         }
@@ -360,11 +377,16 @@ class ColorEngine {
 
     /** Moves the colors toward the last frame's for the time since the last move. Under [lock]. */
     private fun move(now: Long, smoothMs: Long) {
-        val dt = now - movedAt
+        val start = movedAt
+        if (now <= start) return
         movedAt = now
-        if (dt <= 0) return
-        val k = if (smoothMs <= 0) 1f else (1 - exp(-dt.toDouble() / smoothMs)).toFloat()
         for ((zone, t) in target) {
+            // Integrate across both deadlines even if a still picture produces no more frames.
+            val from = maxOf(start, holdUntil[zone] ?: start)
+            if (now <= from) continue
+            val fast = (fastUntil[zone] ?: from).coerceIn(from, now) - from
+            val normal = now - from - fast
+            val k = if (smoothMs <= 0) 1f else (1 - exp(-fast / 100.0 - normal.toDouble() / smoothMs)).toFloat()
             val p = state[zone] ?: t
             state[zone] = ZoneColor(
                 p.r + (t.r - p.r) * k,
