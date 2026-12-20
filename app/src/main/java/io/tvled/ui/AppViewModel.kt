@@ -93,6 +93,7 @@ data class WifiPageUi(
 )
 
 sealed interface LampsUi {
+    data object NoKey : LampsUi
     data object Loading : LampsUi
     data class Loaded(val lights: List<Light>) : LampsUi
     data class Failed(val message: String) : LampsUi
@@ -282,7 +283,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // ---- the lights ----
 
     fun loadLamps() {
-        val token = store.token() ?: return run { _lamps.value = LampsUi.Failed(str(R.string.lights_need_key)) }
+        val token = store.token() ?: run {
+            _lamps.value = LampsUi.NoKey
+            return
+        }
         if (_lamps.value !is LampsUi.Loaded) _lamps.value = LampsUi.Loading
         viewModelScope.launch {
             _lamps.value = try {

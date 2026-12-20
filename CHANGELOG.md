@@ -3,6 +3,34 @@
 Each version's section becomes the notes of its release on GitHub. Write it before you tag the version.
 Раздел каждой версии становится описанием её релиза на GitHub. Пишите его до метки версии.
 
+## 1.6.0
+
+- Choose Yandex Smart Home or, on supported TVs, **Matter without Yandex** on first start. You can skip setup and connect lights later.
+- The home screen shows your active profile. Open **Screen zones**, choose a light and press ◀ ▶ to change the part of the picture it follows. The larger preview highlights that area even when the backlight is off.
+- Focused settings are easier to read. Pairing a new light over Matter no longer shows a warning about a missing Yandex key.
+
+---
+
+- При первом запуске выберите «Дом с Алисой» или, на совместимых телевизорах, **Matter без Яндекса**. Настройку можно пропустить и подключить светильники позже.
+- На главном экране виден активный профиль. Откройте **Зоны экрана**, выберите светильник и кнопками ◀ ▶ укажите, откуда брать цвет. На увеличенном превью выбранная область видна даже при выключенной подсветке.
+- Текст выбранных пунктов меню стал контрастнее. При подключении нового светильника по Matter больше не появляется лишнее предупреждение об отсутствии ключа Яндекса.
+
+## 1.5.0
+
+- Choose **Cinema, Games, Sport, Night or Vivid**. Switch back to **Custom** to restore your settings. Editing brightness, saturation or reaction saves a new Custom profile.
+- **Adaptive** reaction smooths small color changes and speeds up on cuts. **Soften flashes** delays sudden brightness increases by 0.2 seconds.
+- Set the **Sleep timer** while the backlight runs. After 15, 30, 60 or 90 minutes the selected lights turn off, even on pause. Screen colors fade over the last 30 seconds. The TV stays on.
+- When the TV restarts itself in standby, *Start with the TV* no longer turns the lights on: the backlight waits for the screen and leaves the lights as they are until then.
+- VLC: with *Hardware acceleration → Disabled* and 1080p video its colors reach the lights (see the README).
+
+---
+
+- Выберите **Кино, Игры, Спорт, Ночь** или **Насыщенный**. Профиль **Свой** вернёт ваши настройки. Изменение яркости, насыщенности или реакции сохраняет новый профиль «Свой».
+- Реакция **Адаптивно** сглаживает небольшие изменения цвета и ускоряет переход при смене сцены. **Смягчать вспышки** задерживает резкое повышение яркости на 0,2 секунды.
+- Включите **Таймер сна** во время работы подсветки. Через 15, 30, 60 или 90 минут выбранные светильники погаснут даже на паузе. Последние 30 секунд подсветка по цветам экрана плавно тускнеет. Телевизор останется включённым.
+- Когда телевизор сам перезагружается во сне, «Запускать при включении ТВ» больше не включает светильники: подсветка ждёт экрана и до тех пор их не трогает.
+- VLC: с *Аппаратным ускорением → Отключено* и видео 1080p его цвета доходят до светильников (см. README).
+
 ## 1.4.1
 
 - **Blink** on a light's screen makes it blink for real: three times in blue over Matter, once for a while through
