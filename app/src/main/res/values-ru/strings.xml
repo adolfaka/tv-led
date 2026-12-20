@@ -328,7 +328,8 @@
     <string name="conn_matter_link">Подключить по Matter…</string>
     <string name="conn_matter_ways">Светильник из Яндекса: сбросьте его, подключите как новый по Bluetooth, а потом добавьте обратно в Яндекс кодом из TV LED.</string>
     <string name="conn_node">Узел %s</string>
-    <string name="matter_new_intro">Для ленты или лампы, которую сбросили или ещё не настраивали. TV LED найдёт её по Bluetooth, передаст ей Wi-Fi и даст код, чтобы добавить её в Яндекс. Понадобятся код с коробки или наклейки и пароль от Wi-Fi.</string>
+    <string name="matter_local_hint">Подключите по Bluetooth. Ключ Яндекса не нужен.</string>
+    <string name="matter_new_intro">Возьмите новый светильник или сбросьте его настройки. Подготовьте код с коробки или наклейки и пароль Wi-Fi. После подключения можно пользоваться Matter без Яндекса или добавить светильник в «Дом с Алисой».</string>
     <string name="matter_new_start">Начать</string>
     <string name="matter_pick_fresh">только что появился</string>
     <string name="matter_pick_all">Показать все светильники Яндекса</string>
@@ -361,4 +362,15 @@
     <string name="sleep_timer">Таймер сна</string>
     <string name="sleep_left">Осталось %1$d мин</string>
     <string name="sleep_hint">За последние 30 секунд приглушает подсветку, затем выключает светильники. ТВ остаётся включённым.</string>
+    <string name="zone_map">Зоны экрана</string>
+    <string name="zone_map_hint">Выберите часть экрана для каждого светильника.</string>
+    <string name="setup_intro">Настройте светильники, чтобы они повторяли цвета на экране телевизора.</string>
+    <string name="setup_connect">1 · Подключение</string>
+    <string name="setup_pick">2 · Выбор светильников</string>
+    <string name="setup_select_hint">Добавьте нужные светильники в подсветку. Нажмите «Назад», чтобы перейти к запуску.</string>
+    <string name="setup_cloud">Отсканируйте QR-код телефоном для подключения «Дома с Алисой».</string>
+    <string name="setup_matter">Matter без Яндекса</string>
+    <string name="setup_local">Добавьте новый светильник по Bluetooth. Подготовьте код устройства и пароль Wi-Fi.</string>
+    <string name="setup_skip">Пропустить настройку</string>
+    <string name="setup_skip_hint">Открыть главный экран. Светильники можно добавить в разделе «Подключение».</string>
 </resources>

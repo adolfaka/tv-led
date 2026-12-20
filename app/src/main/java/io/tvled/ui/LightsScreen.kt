@@ -55,6 +55,7 @@ import androidx.tv.material3.Text
 import io.tvled.R
 import io.tvled.data.Lamp
 import io.tvled.data.Settings
+import io.tvled.data.needsKey
 import io.tvled.data.lamp
 import io.tvled.engine.LightValue
 import io.tvled.matter.Matter
@@ -78,6 +79,7 @@ fun LightsScreen(vm: AppViewModel, openKey: () -> Unit) {
     val ui by vm.lamps.collectAsStateWithLifecycle()
     val m by vm.matter.collectAsStateWithLifecycle()
     val hasToken by vm.hasToken.collectAsStateWithLifecycle()
+    val needsKey = ui == LampsUi.NoKey && s.needsKey(Matter.supported)
     LaunchedEffect(Unit) { vm.loadLamps() }
     val yandex = (ui as? LampsUi.Loaded)?.lights.orEmpty()
     val noRoom = stringResource(R.string.lights_no_room)
@@ -146,7 +148,8 @@ fun LightsScreen(vm: AppViewModel, openKey: () -> Unit) {
                 OutlinedButton(onClick = vm::loadLamps) { Icon(Icons.Default.Refresh, stringResource(R.string.refresh), Modifier.size(20.dp)) }
             }
             Gap(4)
-            Text(listText(ui, hasToken, empty = all.isEmpty()), color = if (ui is LampsUi.Failed) Bad else Muted,
+            Text(if (needsKey) stringResource(R.string.lights_need_key) else listText(ui, hasToken, empty = all.isEmpty()),
+                color = if (needsKey || ui is LampsUi.Failed) Bad else Muted,
                 style = MaterialTheme.typography.bodyMedium)
             Gap(8)
             groups.forEach { (title, entries) ->
@@ -175,7 +178,7 @@ fun LightsScreen(vm: AppViewModel, openKey: () -> Unit) {
                         val waiting = s.newMatter != null
                         Text(
                             stringResource(if (waiting) R.string.matter_new_sub_waiting else R.string.matter_new_sub),
-                            color = if (waiting) Accent else LocalContentColor.current.copy(alpha = 0.7f),
+                            color = rowDetailColor(if (waiting) Accent else Color.Unspecified),
                         )
                     },
                     leadingContent = { Icon(Glyphs.Bluetooth, null, Modifier.size(24.dp)) },
@@ -221,6 +224,7 @@ private fun groups(
 private fun listText(ui: LampsUi, hasToken: Boolean, empty: Boolean): String = when {
     ui is LampsUi.Failed -> ui.message
     ui is LampsUi.Loading && hasToken -> stringResource(R.string.lights_loading)
+    empty && !hasToken && Matter.supported -> stringResource(R.string.matter_local_hint)
     empty -> stringResource(if (Matter.supported) R.string.lights_empty_matter else R.string.lights_empty)
     else -> stringResource(R.string.lights_pick_hint)
 }
@@ -250,7 +254,7 @@ private fun LightItem(e: Entry, selected: Boolean, modifier: Modifier, onClick: 
                 lamp?.active == true -> stringResource(R.string.light_status_on, stringResource(lamp.zone.title).lowercase()) to dim
                 else -> stringResource(R.string.light_out) to dim.copy(alpha = 0.5f)
             }
-            Text(text, color = color, maxLines = 1)
+            Text(text, color = rowDetailColor(color), maxLines = 1)
         },
         leadingContent = { Dot(if (lamp?.active == true && !e.gone) lightColor(e.light) else Color(0xFF2A2D35), 16) },
         trailingContent = {

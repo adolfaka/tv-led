@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,6 +45,10 @@ import kotlin.math.cos
 import kotlin.math.sin
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.BiasAlignment
+import io.tvled.engine.Box as SampleBox
+import io.tvled.engine.FrameAnalyzer
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -99,7 +104,7 @@ fun ExpandRow(
         modifier = modifier,
         headlineContent = { Text(title) },
         leadingContent = { Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) { leading() } },
-        supportingContent = hint?.let { { Text(it, color = LocalContentColor.current.copy(alpha = 0.65f)) } },
+        supportingContent = hint?.let { { Text(it, color = rowDetailColor()) } },
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(value, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(end = 4.dp))
@@ -110,6 +115,14 @@ fun ExpandRow(
             }
         },
     )
+}
+
+/** TV list items switch to dark content on a light background when focused. */
+@Composable
+internal fun rowDetailColor(preferred: Color = Color.Unspecified): Color {
+    val ink = LocalContentColor.current
+    return if (ink.luminance() < 0.35f) ink.copy(alpha = 0.88f)
+    else preferred.takeOrElse(ink.copy(alpha = 0.8f))
 }
 
 /** A row that opens a screen on OK. */
@@ -128,7 +141,7 @@ fun NavRow(
         shape = rowShape,
         modifier = modifier,
         headlineContent = { Text(title) },
-        supportingContent = { Text(value, color = valueColor.takeOrElse(LocalContentColor.current.copy(alpha = 0.7f))) },
+        supportingContent = { Text(value, color = rowDetailColor(valueColor)) },
         leadingContent = { Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) { leading() } },
         trailingContent = {
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, Modifier.size(24.dp))
@@ -156,7 +169,7 @@ fun ValueRow(
         modifier = modifier.stepKeys(onStep),
         headlineContent = { Text(title) },
         leadingContent = leading?.let { { Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) { it() } } },
-        supportingContent = hint?.let { { Text(it, color = LocalContentColor.current.copy(alpha = 0.65f)) } },
+        supportingContent = hint?.let { { Text(it, color = rowDetailColor()) } },
         trailingContent = { Stepper(value, canDown, canUp) },
     )
 }
@@ -176,7 +189,7 @@ fun ToggleRow(
         shape = rowShape,
         headlineContent = { Text(title) },
         leadingContent = leading?.let { { Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) { it() } } },
-        supportingContent = hint?.let { { Text(it, color = LocalContentColor.current.copy(alpha = 0.65f)) } },
+        supportingContent = hint?.let { { Text(it, color = rowDetailColor()) } },
         trailingContent = { Pill(checked) },
     )
 }
@@ -245,9 +258,21 @@ fun stepIn(options: List<Int>, current: Int, dir: Int): Int {
  * The live preview: a "TV" with a glow around it in the zones' colors.
  */
 @Composable
-fun AmbientPreview(zones: Map<Zone, LightValue>, active: Boolean, modifier: Modifier = Modifier) {
+fun AmbientPreview(
+    zones: Map<Zone, LightValue>, active: Boolean, modifier: Modifier = Modifier,
+    used: Set<Zone> = Zone.entries.toSet(), highlighted: Zone? = null,
+) {
     val idle = Color(0x223A4256)
-    fun target(z: Zone) = if (active) zones[z]?.toColor() ?: zones[Zone.ALL]?.toColor() ?: idle else idle
+    fun target(z: Zone): Color {
+        if (highlighted != null) return if (z == highlighted) Accent else Color.Transparent
+        if (!active) return idle
+        val source = when {
+            z in used -> z
+            Zone.ALL in used -> Zone.ALL
+            else -> return Color.Transparent
+        }
+        return zones[source]?.toColor() ?: idle
+    }
     val anim = tween<Color>(700)
     val all by animateColorAsState(target(Zone.ALL), anim, label = "all")
     val left by animateColorAsState(target(Zone.LEFT), anim, label = "left")
@@ -260,32 +285,63 @@ fun AmbientPreview(zones: Map<Zone, LightValue>, active: Boolean, modifier: Modi
         0f, 1f, infiniteRepeatable(tween(40_000, easing = LinearEasing)), label = "t",
     )
 
-    Canvas(modifier.aspectRatio(16f / 10f)) {
-        val w = size.width
-        val h = size.height
-        val sx = w * 0.17f
-        val sy = h * 0.19f
-        val r = w * 0.36f
-        glow(all, Offset(w / 2, h / 2), w * 0.55f, 0.55f)
-        glow(left, Offset(sx, h / 2), r, 1f)
-        glow(right, Offset(w - sx, h / 2), r, 1f)
-        glow(top, Offset(w / 2, sy), r * 0.8f, 0.8f)
-        glow(bottom, Offset(w / 2, h - sy), r * 0.8f, 0.8f)
-        val corner = CornerRadius(12.dp.toPx())
-        val screenSize = Size(w - 2 * sx, h - 2 * sy)
-        drawRoundRect(Color(0xFF050608), Offset(sx, sy), screenSize, corner)
-        if (active) {
-            val screen = Path().apply { addRoundRect(RoundRect(sx, sy, w - sx, h - sy, corner)) }
-            clipPath(screen) { scene(t, Offset(sx, sy), screenSize) }
-        } else {
-            drawRoundRect(
-                Brush.verticalGradient(listOf(all.copy(alpha = all.alpha * 0.22f), Color.Transparent), sy, h - sy),
-                Offset(sx, sy), screenSize, corner,
-            )
+    val insetX = 0.105f
+    val insetY = 0.145f
+    Box(modifier.aspectRatio(16f / 10f)) {
+        Canvas(Modifier.matchParentSize()) {
+            val w = size.width
+            val h = size.height
+            val sx = w * insetX
+            val sy = h * insetY
+            val r = w * 0.36f
+            glow(all, Offset(w / 2, h / 2), w * 0.55f, 0.55f)
+            glow(left, Offset(sx, h / 2), r, 1f)
+            glow(right, Offset(w - sx, h / 2), r, 1f)
+            glow(top, Offset(w / 2, sy), r * 0.8f, 0.8f)
+            glow(bottom, Offset(w / 2, h - sy), r * 0.8f, 0.8f)
+            val corner = CornerRadius(12.dp.toPx())
+            val screenSize = Size(w - 2 * sx, h - 2 * sy)
+            drawRoundRect(Color(0xFF050608), Offset(sx, sy), screenSize, corner)
+            if (active) {
+                val screen = Path().apply { addRoundRect(RoundRect(sx, sy, w - sx, h - sy, corner)) }
+                clipPath(screen) { scene(t, Offset(sx, sy), screenSize) }
+            } else {
+                drawRoundRect(
+                    Brush.verticalGradient(listOf(all.copy(alpha = all.alpha * 0.22f), Color.Transparent), sy, h - sy),
+                    Offset(sx, sy), screenSize, corner,
+                )
+            }
+            if (highlighted != null) {
+                // Use the same crop as the actual sampler, including the size of edge strips.
+                val bounds = SampleBox(0, 0, screenSize.width.toInt(), screenSize.height.toInt())
+                val area = FrameAnalyzer.zoneBox(bounds, highlighted)
+                val origin = Offset(sx + area.x0, sy + area.y0)
+                val extent = Size(area.w.toFloat(), area.h.toFloat())
+                drawRoundRect(Color.Black.copy(alpha = 0.62f), Offset(sx, sy), screenSize, corner)
+                drawRoundRect(Accent.copy(alpha = 0.32f), origin, extent, corner)
+                drawRoundRect(Accent, origin, extent, corner, style = Stroke(2.dp.toPx()))
+            }
+            drawRoundRect(Color(0x1FFFFFFF), Offset(sx, sy), screenSize, corner, style = Stroke(1.5.dp.toPx()))
+            // the stand
+            drawRoundRect(Color(0x33FFFFFF), Offset(w / 2 - w * 0.06f, h - sy + 8.dp.toPx()), Size(w * 0.12f, 3.dp.toPx()), CornerRadius(2.dp.toPx()))
         }
-        drawRoundRect(Color(0x1FFFFFFF), Offset(sx, sy), screenSize, corner, style = Stroke(1.5.dp.toPx()))
-        // the stand
-        drawRoundRect(Color(0x33FFFFFF), Offset(w / 2 - w * 0.06f, h - sy + 8.dp.toPx()), Size(w * 0.12f, 3.dp.toPx()), CornerRadius(2.dp.toPx()))
+        // A shared zone has one marker even when several lights use it.
+        val markers = if (highlighted != null) setOf(highlighted) else used
+        for (zone in markers) {
+            val area = FrameAnalyzer.zoneBox(SampleBox(0, 0, 100, 100), zone)
+            val x = (area.x0 + area.x1 - 100) / 100f * (1 - 2 * insetX)
+            val y = (area.y0 + area.y1 - 100) / 100f * (1 - 2 * insetY)
+            val tint = when {
+                highlighted != null -> Accent
+                active -> zones[zone]?.toColor()?.copy(alpha = 1f) ?: Fg
+                else -> Muted
+            }
+            Box(
+                Modifier.align(BiasAlignment(x, y)).size(26.dp)
+                    .background(Bg.copy(alpha = 0.9f), CircleShape).border(1.dp, tint, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Glyphs.Bulb, stringResource(zone.title), Modifier.size(16.dp), tint = tint) }
+        }
     }
 }
 
