@@ -121,6 +121,10 @@ build the app with `-PmatterLocal`.
 
 ## First start
 
+Choose *Yandex key* for lights in Yandex Smart Home. On supported TVs, *Matter without Yandex* lets you pair a new light over Bluetooth with its setup code and Wi-Fi password. Press Back after choosing lights, then start the backlight. *Skip setup* opens the home screen for this session.
+
+For Yandex Smart Home, follow these steps.
+
 1. **The key.** *Yandex key* → scan the QR code with your phone, paste the token on the page that opens and press
    *Send to the TV*. The TV checks it with Yandex and says how many color lights it found.
 2. **The lights.** *Lights* → OK adds a light to the backlight, ◀ ▶ picks the part of the screen it follows.
@@ -149,6 +153,7 @@ they show it on a sample color for a few seconds. Then they go back as they were
 | Brightness › At night | At night the lights are no brighter than 70, 50, 30 or 15%. *Night: from* / *until* set the hours (23:00 to 7:00 by default). *Off* by default. |
 | Saturation | ×0.8 to ×2.0: higher makes colors richer. |
 | White balance | Warmer or cooler, 3 steps each way: if white looks bluish on your lights, go warmer. |
+| Screen zones | Press OK, choose a light and use ◀ ▶ to change its zone. The preview highlights the sampled area even with the backlight off. |
 | Profile | Cinema, Games, Sport, Night or Vivid. Custom restores your brightness range, saturation and reaction. Editing these saves a new Custom profile. |
 | Reaction | Fast, Normal, Adaptive or Smooth. Adaptive responds quickly to cuts and smooths smaller changes. |
 | Soften flashes | Holds sudden increases in brightness for 0.2 seconds. Off by default. |

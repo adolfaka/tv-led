@@ -3,6 +3,18 @@
 Each version's section becomes the notes of its release on GitHub. Write it before you tag the version.
 Раздел каждой версии становится описанием её релиза на GitHub. Пишите его до метки версии.
 
+## 1.6.0
+
+- Choose Yandex Smart Home or, on supported TVs, **Matter without Yandex** on first start. You can skip setup and connect lights later.
+- The home screen shows your active profile. Open **Screen zones**, choose a light and press ◀ ▶ to change the part of the picture it follows. The larger preview highlights that area even when the backlight is off.
+- Focused settings are easier to read. Pairing a new light over Matter no longer shows a warning about a missing Yandex key.
+
+---
+
+- При первом запуске выберите «Дом с Алисой» или, на совместимых телевизорах, **Matter без Яндекса**. Настройку можно пропустить и подключить светильники позже.
+- На главном экране виден активный профиль. Откройте **Зоны экрана**, выберите светильник и кнопками ◀ ▶ укажите, откуда брать цвет. На увеличенном превью выбранная область видна даже при выключенной подсветке.
+- Текст выбранных пунктов меню стал контрастнее. При подключении нового светильника по Matter больше не появляется лишнее предупреждение об отсутствии ключа Яндекса.
+
 ## 1.5.0
 
 - Choose **Cinema, Games, Sport, Night or Vivid**. Switch back to **Custom** to restore your settings. Editing brightness, saturation or reaction saves a new Custom profile.

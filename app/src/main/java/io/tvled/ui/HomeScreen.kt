@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -79,7 +80,9 @@ private val SAT_OPTIONS = (8..20).map { it * 10 }
 private val NIGHT_OPTIONS = listOf(15, 30, 50, 70, null)
 
 @Composable
-fun HomeScreen(vm: AppViewModel, back: Screen? = null, navigate: (Screen) -> Unit) {
+fun HomeScreen(
+    vm: AppViewModel, back: Screen?, setupSkipped: Boolean, skipSetup: () -> Unit, navigate: (Screen) -> Unit,
+) {
     val st by vm.status.collectAsStateWithLifecycle()
     val s by vm.settings.collectAsStateWithLifecycle()
     val hasToken by vm.hasToken.collectAsStateWithLifecycle()
@@ -92,7 +95,16 @@ fun HomeScreen(vm: AppViewModel, back: Screen? = null, navigate: (Screen) -> Uni
         else ScenePlayer.plan(p, s.chosen, hasToken, sceneLists).rest.map { it.name }
     }
     val context = LocalContext.current
+    val setup = s.setupStep(hasToken, Matter.supported)
+    if (!setupSkipped && setup != null && st.phase == Phase.STOPPED) {
+        SetupPanel(setup, navigate, skipSetup)
+        return
+    }
+    var zonesOpen by rememberSaveable { mutableStateOf(false) }
+    var focusId by remember { mutableStateOf<String?>(null) }
+    val focused = s.chosen.firstOrNull { it.id == focusId }
     val mainButton = remember { FocusRequester() }
+    val profileRow = remember { FocusRequester() }
     val firstRow = remember { FocusRequester() }
     val lightsRow = remember { FocusRequester() }
     val appsRow = remember { FocusRequester() }
@@ -113,7 +125,11 @@ fun HomeScreen(vm: AppViewModel, back: Screen? = null, navigate: (Screen) -> Uni
     Row(Modifier.fillMaxSize().padding(horizontal = 56.dp, vertical = 36.dp)) {
         // Left column: the preview and the main button.
         Column(Modifier.weight(0.46f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displaySmall)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
+                HGap(16)
+                Text(stringResource(s.profile.title), color = Accent, style = MaterialTheme.typography.titleMedium)
+            }
             Gap(6)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Dot(statusColor(st.phase), 10)
@@ -121,11 +137,11 @@ fun HomeScreen(vm: AppViewModel, back: Screen? = null, navigate: (Screen) -> Uni
                 Text(statusLine(st), style = MaterialTheme.typography.titleMedium, color = Muted)
             }
             Gap(20)
-            AmbientPreview(st.zones, st.phase == Phase.RUNNING, Modifier.fillMaxWidth())
+            AmbientPreview(st.zones, st.phase == Phase.RUNNING, Modifier.fillMaxWidth(), s.usedZones(), focused?.zone)
             Gap(24)
             Button(
                 onClick = { vm.toggle()?.let(navigate) },
-                modifier = Modifier.focusRequester(mainButton).focusProperties { right = firstRow },
+                modifier = Modifier.focusRequester(mainButton).focusProperties { right = profileRow },
                 contentPadding = PaddingValues(horizontal = 28.dp, vertical = 14.dp),
                 colors = if (running) ButtonDefaults.colors(
                     containerColor = Color(0x22FFFFFF), contentColor = Fg,
@@ -138,7 +154,11 @@ fun HomeScreen(vm: AppViewModel, back: Screen? = null, navigate: (Screen) -> Uni
             Gap(16)
             // The hints have a fixed space, so text appearing doesn't move the button and the preview.
             Column(Modifier.fillMaxWidth().height(96.dp)) {
-                hints(st, s, hasToken, !ConsentActivity.systemConsentAvailable(context) || SystemSettings.canDrawOverlays(context))
+                if (focused != null) {
+                    Text(focused.name, maxLines = 1, overflow = TextOverflow.Ellipsis, color = Accent)
+                    Text(stringResource(focused.zone.title), color = Fg)
+                    Text(stringResource(R.string.light_zone_hint), style = MaterialTheme.typography.bodyMedium, color = Muted)
+                } else hints(st, s, hasToken, !ConsentActivity.systemConsentAvailable(context) || SystemSettings.canDrawOverlays(context))
                     .take(2)
                     .forEach { (text, bad) ->
                         Text(
@@ -157,24 +177,6 @@ fun HomeScreen(vm: AppViewModel, back: Screen? = null, navigate: (Screen) -> Uni
             Modifier.weight(0.54f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
             verticalArrangement = RowGap,
         ) {
-            SectionTitle(stringResource(R.string.section_connection))
-            NavRow(
-                stringResource(R.string.yandex_key),
-                stringResource(if (hasToken) R.string.key_connected else R.string.key_missing),
-                leading = { IconBadge(Icons.Default.Lock) },
-                valueColor = if (hasToken) Good else Accent,
-                onClick = { navigate(Screen.KEY) },
-                modifier = Modifier.focusRequester(firstRow),
-            )
-            NavRow(
-                stringResource(R.string.lights),
-                lampsSummary(s),
-                leading = { LampDots(st.zones, s) },
-                valueColor = if (s.chosen.isEmpty()) Accent else Color.Unspecified,
-                onClick = { navigate(if (hasToken || Matter.supported) Screen.LAMPS else Screen.KEY) },
-                modifier = Modifier.focusRequester(lightsRow),
-            )
-
             // Everything here is for all the chosen lights at once.
             SectionTitle(stringResource(R.string.section_color), note = stringResource(R.string.for_all_lights))
             // Each change shows on the lights for a few seconds (Tryout), and its row's picture shows it too.
@@ -189,8 +191,31 @@ fun HomeScreen(vm: AppViewModel, back: Screen? = null, navigate: (Screen) -> Uni
             }
             ValueRow(
                 stringResource(R.string.profile), stringResource(s.profile.title), stringResource(R.string.profile_hint),
+                modifier = Modifier.focusRequester(profileRow).focusProperties { up = mainButton },
                 leading = { RangeBar(s.minBrightness, s.maxBrightness) },
             ) { d -> vm.update { it.selectProfile(it.profile.step(d)) } }
+            if (s.chosen.isNotEmpty()) {
+                ExpandRow(
+                    stringResource(R.string.zone_map), s.chosen.size.toString(),
+                    stringResource(R.string.zone_map_hint), zonesOpen,
+                    leading = { LampDots(st.zones, s) }, onClick = { zonesOpen = !zonesOpen },
+                )
+                if (zonesOpen) for (lamp in s.chosen) {
+                    androidx.compose.runtime.key(lamp.id) {
+                        ValueRow(
+                            lamp.name, stringResource(lamp.zone.title),
+                            modifier = Modifier.padding(start = 16.dp).onFocusChanged {
+                                if (it.isFocused) focusId = lamp.id
+                                else if (focusId == lamp.id) focusId = null
+                            },
+                            leading = {
+                                val color = if (st.phase == Phase.RUNNING) st.zones[lamp.zone]?.toColor() else null
+                                Dot(color ?: Muted, 14)
+                            },
+                        ) { d -> vm.stepZone(lamp.id, d) }
+                    }
+                }
+            }
             // Brightness: one row for the range; OK opens the minimum, the maximum and the night's cap under it.
             ExpandRow(
                 stringResource(R.string.brightness),
@@ -278,6 +303,24 @@ fun HomeScreen(vm: AppViewModel, back: Screen? = null, navigate: (Screen) -> Uni
                 stringResource(R.string.soften), s.softenFlashes, stringResource(R.string.soften_hint),
                 leading = { Glyph(Glyphs.Moon, dim = !s.softenFlashes) },
             ) { on -> vm.update { it.copy(softenFlashes = on) } }
+
+            SectionTitle(stringResource(R.string.section_connection))
+            NavRow(
+                stringResource(R.string.yandex_key),
+                stringResource(if (hasToken) R.string.key_connected else R.string.key_missing),
+                leading = { IconBadge(Icons.Default.Lock) },
+                valueColor = if (hasToken) Good else Accent,
+                onClick = { navigate(Screen.KEY) },
+                modifier = Modifier.focusRequester(firstRow),
+            )
+            NavRow(
+                stringResource(R.string.lights),
+                lampsSummary(s),
+                leading = { LampDots(st.zones, s) },
+                valueColor = if (s.chosen.isEmpty()) Accent else Color.Unspecified,
+                onClick = { navigate(if (hasToken || Matter.supported) Screen.LAMPS else Screen.KEY) },
+                modifier = Modifier.focusRequester(lightsRow),
+            )
 
             SectionTitle(stringResource(R.string.section_behavior))
             if (running) {

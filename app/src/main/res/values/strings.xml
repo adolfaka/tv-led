@@ -332,7 +332,8 @@
     <string name="conn_matter_link">Connect over Matter…</string>
     <string name="conn_matter_ways">A light from Yandex: reset it, connect it as a new one over Bluetooth, then add it back to Yandex with a code from TV LED.</string>
     <string name="conn_node">Node %s</string>
-    <string name="matter_new_intro">For a strip or bulb that was reset or never set up. TV LED finds it over Bluetooth, gives it the Wi-Fi and a code to add it to Yandex. You’ll need the code from its box or sticker and the Wi-Fi password.</string>
+    <string name="matter_local_hint">Pair over Bluetooth. No Yandex key needed.</string>
+    <string name="matter_new_intro">Use a new or reset light. Have the setup code from the box or label and your Wi-Fi password ready. After pairing, you can use Matter on its own or add the light to Yandex.</string>
     <string name="matter_new_start">Start</string>
     <string name="matter_pick_fresh">just showed up</string>
     <string name="matter_pick_all">Show all Yandex lights</string>
@@ -365,4 +366,15 @@
     <string name="sleep_timer">Sleep timer</string>
     <string name="sleep_left">%1$d min left</string>
     <string name="sleep_hint">Dims the backlight over the last 30 seconds, then turns off the lights. The TV stays on.</string>
+    <string name="zone_map">Screen zones</string>
+    <string name="zone_map_hint">Choose which part of the picture each light follows.</string>
+    <string name="setup_intro">Set up your lights to follow the colors on your TV.</string>
+    <string name="setup_connect">1 · Connect your lights</string>
+    <string name="setup_pick">2 · Choose lights</string>
+    <string name="setup_select_hint">Turn on the lights you want to use, then press Back to start the backlight.</string>
+    <string name="setup_cloud">Scan a QR code with your phone to connect Yandex Smart Home.</string>
+    <string name="setup_matter">Matter without Yandex</string>
+    <string name="setup_local">Add a new light over Bluetooth. Have its setup code and Wi-Fi password ready.</string>
+    <string name="setup_skip">Skip setup</string>
+    <string name="setup_skip_hint">Open the home screen. You can connect lights under Connection.</string>
 </resources>
