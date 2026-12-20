@@ -18,6 +18,34 @@ class ColorEngineTest {
         return Frame(w, h, w * 4, 4, data)
     }
 
+    @Test fun flashHoldEndsEvenWithoutAnotherFrame() {
+        val e = ColorEngine()
+        val dark = frame(80, 40) { _, _ -> 0 }
+        val bright = frame(80, 40) { _, _ -> 0xffffff }
+        fun send(f: Frame, at: Long) = e.onFrame(f, 450, at, adaptive = true, softenFlashes = true)
+        fun level(at: Long) = e.snapshot(at, 450).getValue(Zone.ALL).level
+        send(dark, 1000)
+        send(bright, 1200)
+        assertEquals(0f, level(1350), 0.001f)
+        send(dark, 1370)
+        assertEquals(0f, level(1600), 0.001f)
+        send(bright, 1800)
+        send(bright, 1950)
+        assertTrue(level(2200) > 0.8f)
+        assertTrue(level(5000) > 0.99f)
+    }
+
+    @Test fun adaptiveSpeedsUpCutsButNotSmallChanges() {
+        fun response(color: Int, adaptive: Boolean): Float {
+            val e = ColorEngine()
+            e.onFrame(frame(80, 40) { _, _ -> 0 }, 450, 1000, adaptive)
+            e.onFrame(frame(80, 40) { _, _ -> color }, 450, 1100, adaptive)
+            return e.snapshot(1200, 450).getValue(Zone.ALL).level
+        }
+        assertTrue(response(0xffffff, true) > response(0xffffff, false) * 2)
+        assertEquals(response(0x333333, false), response(0x333333, true), 0.001f)
+    }
+
     @Test fun vividPixelsWinOverGray() {
         // 80% gray, 20% saturated blue: the color must go blue.
         val f = frame(100, 50) { x, _ -> if (x < 20) 0x1030E0 else 0x808080 }
