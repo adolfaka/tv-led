@@ -8,12 +8,16 @@ Each version's section becomes the notes of its release on GitHub. Write it befo
 - Choose **Cinema, Games, Sport, Night or Vivid**. Switch back to **Custom** to restore your settings. Editing brightness, saturation or reaction saves a new Custom profile.
 - **Adaptive** reaction smooths small color changes and speeds up on cuts. **Soften flashes** delays sudden brightness increases by 0.2 seconds.
 - Set the **Sleep timer** while the backlight runs. After 15, 30, 60 or 90 minutes the selected lights turn off, even on pause. Screen colors fade over the last 30 seconds. The TV stays on.
+- When the TV restarts itself in standby, *Start with the TV* no longer turns the lights on: the backlight waits for the screen and leaves the lights as they are until then.
+- VLC: with *Hardware acceleration → Disabled* and 1080p video its colors reach the lights (see the README).
 
 ---
 
 - Выберите **Кино, Игры, Спорт, Ночь** или **Насыщенный**. Профиль **Свой** вернёт ваши настройки. Изменение яркости, насыщенности или реакции сохраняет новый профиль «Свой».
 - Реакция **Адаптивно** сглаживает небольшие изменения цвета и ускоряет переход при смене сцены. **Смягчать вспышки** задерживает резкое повышение яркости на 0,2 секунды.
 - Включите **Таймер сна** во время работы подсветки. Через 15, 30, 60 или 90 минут выбранные светильники погаснут даже на паузе. Последние 30 секунд подсветка по цветам экрана плавно тускнеет. Телевизор останется включённым.
+- Когда телевизор сам перезагружается во сне, «Запускать при включении ТВ» больше не включает светильники: подсветка ждёт экрана и до тех пор их не трогает.
+- VLC: с *Аппаратным ускорением → Отключено* и видео 1080p его цвета доходят до светильников (см. README).
 
 ## 1.4.1
 
