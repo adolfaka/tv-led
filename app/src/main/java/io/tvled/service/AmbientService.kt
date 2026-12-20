@@ -15,6 +15,7 @@ import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
@@ -200,7 +201,12 @@ class AmbientService : Service() {
         // Through the TV's debugging the capture waits for the first look at the video on screen: starting on a
         // video (even a preview on a menu) that the capture would freeze must not touch it.
         planeChecked = !shell
-        captureHeld = !appsChecked || !planeChecked
+        // Started while the TV sleeps (autostart after the TV restarted itself in standby): no SCREEN_OFF comes, and
+        // a capture of the dark screen would look like protected video and put its scene on. Wait for the screen,
+        // and leave the lights as they are until then.
+        screenOn = getSystemService(PowerManager::class.java).isInteractive
+        if (!screenOn) Log.i(TAG, "started while the screen is off: waiting for it")
+        captureHeld = !appsChecked || !planeChecked || !screenOn
         Sight.started()
         Sight.held(captureHeld)
         capture = if (shell) {
@@ -227,6 +233,15 @@ class AmbientService : Service() {
             addAction(Intent.ACTION_SCREEN_ON)
         }, ContextCompat.RECEIVER_NOT_EXPORTED)
         receiverRegistered = true
+        if (!screenOn) {
+            if (getSystemService(PowerManager::class.java).isInteractive) {
+                // Woke up before the receiver was there: its SCREEN_ON was missed.
+                screenOn = true
+                holdCapture()
+            } else {
+                AmbientRuntime.update { it.copy(phase = Phase.PAUSED, pauseReason = getString(R.string.pause_standby)) }
+            }
+        }
         loop = scope.launch { run() }
         scope.launch { followTryout() }
         scope.launch { followOverlay() }
