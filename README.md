@@ -218,6 +218,11 @@ needs a TV with an ARM processor (nearly all of them); elsewhere TV LED shows no
 - **SmartTube: turn on its Ambilight fix.** Out of the box its video freezes too. In SmartTube open *Settings →
   Player → Developer options* and turn on *Ambilight/Aspect ratio/Video scale/Screenshots fix*: the app then draws
   video itself, it plays smoothly and its colors reach the lights. If 4K or 60 fps stutters after that, pick 1080p.
+- **VLC: turn off hardware acceleration and watch in 1080p.** Out of the box VLC (also as the player of other apps,
+  Soap4u for one) sends its video to the chip's decoder, so the strip keeps the *On protected video* scene. In VLC
+  open *Settings → Video → Hardware acceleration* and pick *Disabled*: VLC then draws video itself and its colors
+  reach the lights. The TV's processor decodes it then, and it can't keep up with 4K (the video stutters and
+  freezes), so pick 1080p in the app you watch from. For 4K, set the acceleration back to *Automatic*.
 - **Yandex Smart Home lights only.** Other systems (Philips Hue, Home Assistant, WLED) aren't supported yet.
 
 ## How it works
