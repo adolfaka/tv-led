@@ -69,6 +69,13 @@ class SettingsStore(context: Context) {
                 maxBrightness = o.optInt("max", 100),
                 saturation = o.optInt("sat", 130),
                 whiteBalance = o.optInt("wb", 0),
+                profile = enumOr(o.optString("profile"), Profile.CUSTOM),
+                softenFlashes = o.optBoolean("softenFlashes", false),
+                savedCustom = o.optJSONObject("custom")?.let {
+                    val min = it.optInt("min", 5).coerceIn(1, 100)
+                    Tuning(min, it.optInt("max", 100).coerceIn(min, 100),
+                        it.optInt("sat", 130).coerceIn(50, 250), enumOr(it.optString("speed"), Speed.NORMAL))
+                },
                 speed = enumOr(o.optString("speed"), Speed.NORMAL),
                 darkMode = enumOr(o.optString("dark"), DarkMode.DIM),
                 stopAction = enumOr(o.optString("stop"), StopAction.RESTORE),
@@ -103,6 +110,11 @@ class SettingsStore(context: Context) {
             .put("max", s.maxBrightness)
             .put("sat", s.saturation)
             .put("wb", s.whiteBalance)
+            .put("profile", s.profile.name)
+            .put("softenFlashes", s.softenFlashes)
+            .put("custom", s.savedCustom?.let {
+                JSONObject().put("min", it.min).put("max", it.max).put("sat", it.saturation).put("speed", it.speed.name)
+            })
             .put("speed", s.speed.name)
             .put("dark", s.darkMode.name)
             .put("stop", s.stopAction.name)

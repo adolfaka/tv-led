@@ -121,6 +121,10 @@ build the app with `-PmatterLocal`.
 
 ## First start
 
+Choose *Yandex key* for lights in Yandex Smart Home. On supported TVs, *Matter without Yandex* lets you pair a new light over Bluetooth with its setup code and Wi-Fi password. Press Back after choosing lights, then start the backlight. *Skip setup* opens the home screen for this session.
+
+For Yandex Smart Home, follow these steps.
+
 1. **The key.** *Yandex key* → scan the QR code with your phone, paste the token on the page that opens and press
    *Send to the TV*. The TV checks it with Yandex and says how many color lights it found.
 2. **The lights.** *Lights* → OK adds a light to the backlight, ◀ ▶ picks the part of the screen it follows.
@@ -149,7 +153,11 @@ they show it on a sample color for a few seconds. Then they go back as they were
 | Brightness › At night | At night the lights are no brighter than 70, 50, 30 or 15%. *Night: from* / *until* set the hours (23:00 to 7:00 by default). *Off* by default. |
 | Saturation | ×0.8 to ×2.0: higher makes colors richer. |
 | White balance | Warmer or cooler, 3 steps each way: if white looks bluish on your lights, go warmer. |
-| Reaction | *Fast* (about 0.5 s), *Normal* (0.8 s) or *Smooth* (1.5 s, the softest transitions). Lights on Matter get colors three times as often (0.15, 0.25 or 0.4 s). |
+| Screen zones | Press OK, choose a light and use ◀ ▶ to change its zone. The preview highlights the sampled area even with the backlight off. |
+| Profile | Cinema, Games, Sport, Night or Vivid. Custom restores your brightness range, saturation and reaction. Editing these saves a new Custom profile. |
+| Reaction | Fast, Normal, Adaptive or Smooth. Adaptive responds quickly to cuts and smooths smaller changes. |
+| Soften flashes | Holds sudden increases in brightness for 0.2 seconds. Off by default. |
+| Sleep timer | While running, choose 15, 30, 60 or 90 minutes. Screen colors dim over the last 30 seconds. At expiry all selected lights turn off, even during a pause. Stopping manually cancels the timer. |
 | On stop | *Restore* the lights, *Turn off* or *Keep color*. |
 | On an HDMI input | The scene while an HDMI input is on screen. *Gaming* by default. |
 | When the TV sleeps | The scene while the TV is off. *Night* by default. |
@@ -218,6 +226,11 @@ needs a TV with an ARM processor (nearly all of them); elsewhere TV LED shows no
 - **SmartTube: turn on its Ambilight fix.** Out of the box its video freezes too. In SmartTube open *Settings →
   Player → Developer options* and turn on *Ambilight/Aspect ratio/Video scale/Screenshots fix*: the app then draws
   video itself, it plays smoothly and its colors reach the lights. If 4K or 60 fps stutters after that, pick 1080p.
+- **VLC: turn off hardware acceleration and watch in 1080p.** Out of the box VLC (also as the player of other apps,
+  Soap4u for one) sends its video to the chip's decoder, so the strip keeps the *On protected video* scene. In VLC
+  open *Settings → Video → Hardware acceleration* and pick *Disabled*: VLC then draws video itself and its colors
+  reach the lights. The TV's processor decodes it then, and it can't keep up with 4K (the video stutters and
+  freezes), so pick 1080p in the app you watch from. For 4K, set the acceleration back to *Automatic*.
 - **Yandex Smart Home lights only.** Other systems (Philips Hue, Home Assistant, WLED) aren't supported yet.
 
 ## How it works

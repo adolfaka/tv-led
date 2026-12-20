@@ -427,6 +427,7 @@ internal fun YandexChoice(vm: AppViewModel, s: Settings, yandex: LampsUi, focusF
     if (before == null && yandex is LampsUi.Loaded) before = yandex.lights.map { it.id }.toSet()
     var all by remember { mutableStateOf(false) }
     when (yandex) {
+        LampsUi.NoKey -> Text(stringResource(R.string.lights_need_key), color = Muted, style = MaterialTheme.typography.bodyLarge)
         LampsUi.Loading -> Text(stringResource(R.string.lights_loading), color = Muted, style = MaterialTheme.typography.bodyLarge)
         is LampsUi.Failed -> Text(yandex.message, color = Muted, style = MaterialTheme.typography.bodyLarge)
         is LampsUi.Loaded -> {

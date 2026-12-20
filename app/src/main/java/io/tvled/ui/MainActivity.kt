@@ -42,6 +42,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun AppRoot(vm: AppViewModel = viewModel()) {
+    var setupSkipped by rememberSaveable { mutableStateOf(false) }
     var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
     // Back goes where the screen was opened from: the key screen opened from the lights goes back to them.
     var from by rememberSaveable { mutableStateOf(Screen.HOME) }
@@ -56,7 +57,7 @@ private fun AppRoot(vm: AppViewModel = viewModel()) {
     Box(Modifier.fillMaxSize().background(Bg)) {
         Crossfade(targetState = screen, animationSpec = tween(220), label = "screen") { s ->
             when (s) {
-                Screen.HOME -> HomeScreen(vm, back) { screen = it }
+                Screen.HOME -> HomeScreen(vm, back, setupSkipped, { setupSkipped = true }) { screen = it }
                 Screen.KEY -> KeyScreen(vm, openLamps = { screen = Screen.LAMPS })
                 Screen.LAMPS -> LightsScreen(vm, openKey = { from = Screen.LAMPS; screen = Screen.KEY })
                 Screen.APPS -> AppsScreen(vm)
